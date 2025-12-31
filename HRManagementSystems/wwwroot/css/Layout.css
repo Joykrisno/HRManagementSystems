@@ -1,0 +1,92 @@
+﻿body {
+    font-size: 14px;
+}
+
+/* Sidebar */
+.sidebar {
+    width: 230px;
+    min-height: 100vh;
+    background: #f8f9fa;
+}
+
+    .sidebar .nav-link {
+        font-size: 13px;
+        padding: 8px 14px;
+        color: #333;
+    }
+
+        .sidebar .nav-link i {
+            width: 18px;
+            font-size: 14px;
+        }
+
+        .sidebar .nav-link:hover,
+        .sidebar .nav-link.active {
+            background: #e9ecef;
+            color: #0d6efd;
+        }
+
+    .sidebar .collapse .nav-link {
+        padding-left: 35px;
+        font-size: 12.5px;
+    }
+
+/* Content */
+.content {
+    width: calc(100% - 230px);
+}
+
+@media (max-width: 991px) {
+    .sidebar {
+        position: fixed;
+        left: -230px;
+        transition: 0.3s;
+        z-index: 1050;
+    }
+
+        .sidebar.show {
+            left: 0;
+        }
+
+    .content {
+        width: 100%;
+    }
+}
+
+/* Profile Circle with Background Image */
+.navbar .dropdown .profile-circle {
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    border: 2px solid #0d6efd;
+    background-image: url('../img/testimonial-1.jpg');
+    background-size: cover;
+    background-position: center;
+    cursor: pointer;
+    flex-shrink: 0;
+}
+
+/* Notification Badge */
+.btn .badge {
+    font-size: 0.65rem;
+    padding: 2px 5px;
+}
+
+/* Responsive tweaks */
+@media (max-width: 991px) {
+    .navbar .dropdown .profile-circle {
+        width: 35px;
+        height: 35px;
+    }
+
+    .btn .badge {
+        font-size: 0.55rem;
+        padding: 1.5px 4px;
+    }
+}
+
+@media (max-width: 575px) {
+    .dropdown-menu {
+        min-width: 180px !important;
+    }
+}
