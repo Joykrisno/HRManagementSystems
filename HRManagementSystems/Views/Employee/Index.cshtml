@@ -1,0 +1,29 @@
+﻿@model List<Employee>
+
+<h3>Employee List</h3>
+
+<table class="table table-bordered">
+    <thead>
+        <tr>
+            <th>Code</th>
+            <th>Name</th>
+            <th>Department</th>
+            <th>Designation</th>
+            <th>Email</th>
+            <th>Status</th>
+        </tr>
+    </thead>
+    <tbody>
+        @foreach (var item in Model)
+        {
+            <tr>
+                <td>@item.EmployeeCode</td>
+                <td>@item.FullName</td>
+                <td>@item.Department</td>
+                <td>@item.Designation</td>
+                <td>@item.Email</td>
+                <td>@(item.IsActive ? "Active" : "Inactive")</td>
+            </tr>
+        }
+    </tbody>
+</table>

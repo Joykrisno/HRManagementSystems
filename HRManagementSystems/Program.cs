@@ -1,5 +1,11 @@
 namespace HRManagementSystems
 {
+    using HRManagementSystems.LeaveManagementDBContext;
+    using HRManagementSystems.Service.EmployeeService;
+    using HRManagementSystems.Service.LeaveApply;
+    using Microsoft.EntityFrameworkCore;
+
+
     public class Program
     {
         public static void Main(string[] args)
@@ -9,13 +15,23 @@ namespace HRManagementSystems
             // Add services to the container.
             builder.Services.AddControllersWithViews();
 
+            // ===== Add DbContext =====
+            builder.Services.AddDbContext<DatabaseConnection>(options =>
+                options.UseSqlServer(builder.Configuration.GetConnectionString("DefaultConnection")));
+
+            // ===== Add LeaveApply Service =====
+            builder.Services.AddScoped<ILeaveApply, LeaveApply>();
+            builder.Services.AddScoped<IEmployeeService, EmployeeService>();
+      
+            builder.Services.AddScoped<DatabaseConnection>();
+
+
             var app = builder.Build();
 
             // Configure the HTTP request pipeline.
             if (!app.Environment.IsDevelopment())
             {
                 app.UseExceptionHandler("/Home/Error");
-                // The default HSTS value is 30 days. You may want to change this for production scenarios, see https://aka.ms/aspnetcore-hsts.
                 app.UseHsts();
             }
 
