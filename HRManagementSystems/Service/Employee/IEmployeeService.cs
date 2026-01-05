@@ -6,5 +6,9 @@ namespace HRManagementSystems.Service.EmployeeService
     {
         List<Employee> GetAll();
         bool Insert(Employee employee);
+        bool Update(Employee employee);
+        Employee GetByCode(string code);
+  
+        bool Delete(string employeeCode, out string message);
     }
 }
