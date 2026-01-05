@@ -17,6 +17,14 @@
     {
       "library": "font-awesome@5.15.4",
       "destination": "wwwroot/lib/fontawesome/"
+    },
+    {
+      "library": "datatables.net@1.13.6",
+      "destination": "wwwroot/lib/datatables/"
+    },
+    {
+      "library": "datatables.net-bs5@1.13.6",
+      "destination": "wwwroot/lib/datatables-bs5/"
     }
   ]
 }

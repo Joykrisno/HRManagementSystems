@@ -15,13 +15,13 @@ namespace HRManagementSystems.LeaveManagementDBContext
         public DbSet<LeaveBalance> LeaveBalances { get; set; }
         public DbSet<Employee> Employees { get; set; }
 
-        protected override void OnModelCreating(ModelBuilder modelBuilder)
-        {
-            base.OnModelCreating(modelBuilder);
+        //protected override void OnModelCreating(ModelBuilder modelBuilder)
+        //{
+        //    base.OnModelCreating(modelBuilder);
 
-            modelBuilder.Entity<LeaveApply>()
-                .HasKey(x => x.LeaveId);
-        }
+        //    modelBuilder.Entity<LeaveApply>()
+        //        .HasKey(x => x.LeaveId);
+        //}
 
     }
 }
