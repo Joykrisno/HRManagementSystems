@@ -41,7 +41,27 @@ $("#btnSave").click(function (e) {
         }
     });
 });
- 
+
+
+$(document).ready(function () {
+    // Auto generate Employee Code
+    function generateEmpCode() {
+        let lastCode = 0;
+        // Optional: fetch last EmployeeCode from table
+        $('#employeeTable tbody tr').each(function () {
+            let code = parseInt($(this).find('td:first').text());
+            if (!isNaN(code) && code > lastCode) lastCode = code;
+        });
+        $('#EmployeeCode').val(lastCode + 1);
+    }
+
+    generateEmpCode();
+
+    // Reset form also updates EmpCode
+    $('#employeeForm')[0].reset();
+    generateEmpCode();
+});
+
 //$("#btnSave").click(function (e) {
 //    e.preventDefault();
 //    var formData = {};

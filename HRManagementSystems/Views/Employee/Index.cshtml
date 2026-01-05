@@ -1,10 +1,10 @@
 ﻿@model List<HRManagementSystems.Models.Employee>
 
-
 <div class="accordion" id="empAccordion">
 
     <div class="accordion-item">
         <h2 class="accordion-header" id="headingOne">
+
             <div class="d-flex justify-content-end">
                 <button class="accordion-button collapsed w-auto"
                         type="button"
@@ -13,58 +13,67 @@
                     Add New Employee
                 </button>
             </div>
+
         </h2>
 
         <div id="collapseOne" class="accordion-collapse collapse">
             <div class="accordion-body">
 
-                <form id="employeeForm">
+                <!-- YOUR FORM STARTS HERE -->
+
+                <form id="employeeForm" class="p-3 border rounded shadow-sm bg-light">
 
                     <div class="row mb-3">
-                        <div class="col-md-4">
-                            <label class="form-label">Employee Code</label>
-                            <input id="EmployeeCode" name="EmployeeCode" class="form-control" />
+                        <div class="col-md-3">
+                            <label class="form-label fw-bold">Employee Code</label>
+                            <input id="EmployeeCode" name="EmployeeCode" class="form-control" readonly placeholder="Auto-generated" />
                         </div>
-                        <div class="col-md-4">
-                            <label class="form-label">Full Name</label>
-                            <input id="FullName" name="FullName" class="form-control" />
+
+                        <div class="col-md-3">
+                            <label class="form-label fw-bold">Full Name</label>
+                            <input id="FullName" name="FullName" class="form-control" placeholder="Enter full name" />
                         </div>
-                        <div class="col-md-4">
-                            <label class="form-label">Email</label>
-                            <input id="Email" name="Email" class="form-control" />
+
+                        <div class="col-md-3">
+                            <label class="form-label fw-bold">Email</label>
+                            <input id="Email" name="Email" class="form-control" placeholder="Enter email" />
                         </div>
-                        <div class="col-md-4">
-                            <label class="form-label">Phone</label>
-                            <input id="Phone" name="Phone" class="form-control" />
+
+                        <div class="col-md-3">
+                            <label class="form-label fw-bold">Phone</label>
+                            <input id="Phone" name="Phone" class="form-control" placeholder="Enter phone" />
                         </div>
                     </div>
 
                     <div class="row mb-3">
-                        <div class="col-md-4">
-                            <label class="form-label">Department</label>
-                            <input id="Department" name="Department" class="form-control" />
+                        <div class="col-md-3">
+                            <label class="form-label fw-bold">Department</label>
+                            <input id="Department" name="Department" class="form-control" placeholder="Enter department" />
                         </div>
-                        <div class="col-md-4">
-                            <label class="form-label">Designation</label>
-                            <input id="Designation" name="Designation" class="form-control" />
+
+                        <div class="col-md-3">
+                            <label class="form-label fw-bold">Designation</label>
+                            <input id="Designation" name="Designation" class="form-control" placeholder="Enter designation" />
                         </div>
-                        <div class="col-md-4">
-                            <label class="form-label">Join Date</label>
+
+                        <div class="col-md-3">
+                            <label class="form-label fw-bold">Join Date</label>
                             <input id="JoinDate" name="JoinDate" type="date" class="form-control" />
                         </div>
+
+                        <div class="col-md-3">
+                            <label class="form-label fw-bold">Status</label>
+                            <select id="Status" name="Status" class="form-select">
+                                <option value="1" selected>Active</option>
+                                <option value="0">Close</option>
+                            </select>
+                        </div>
                     </div>
 
                     <div class="row mb-3">
-                        <div class="col-12 d-flex justify-content-between align-items-center">
-                            <div class="form-check">
-                                <input id="IsActive" name="IsActive" type="checkbox" class="form-check-input" />
-                                <label class="form-check-label" for="IsActive">Active</label>
-                            </div>
-
-                            <div>
-                                <button type="button" id="btnSave" class="btn btn-primary">Save</button>
-                                <a href="/Employee" class="btn btn-secondary ms-2">Cancel</a>
-                            </div>
+                        <div class="col-12 d-flex justify-content-end">
+                            <button type="button" id="btnSave" class="btn btn-primary me-2">Save</button>
+                            <a href="/Employee" class="btn btn-secondary">Cancel</a>
                         </div>
                     </div>
 
@@ -72,9 +81,10 @@
 
             </div>
         </div>
-    </div>
-</div>
 
+    </div>
+
+</div>
 
 
 
@@ -109,11 +119,27 @@
                                 <td>@(item.Email ?? "-")</td>
                                 <td>@(item.Phone ?? "-")</td>
                                 <td>@(item.JoinDate?.ToString("yyyy-MM-dd") ?? "-")</td>
-                                <td>
+                                <td class="text-center">
+                                    <div class="d-flex flex-column align-items-center">
+                                        <div class="mb-1">
+                                            <a href="/Employee/Edit/@item.EmployeeCode" class="text-primary me-2" title="Edit">
+                                                <i class="bi bi-pencil-square"></i>
+                                            </a>
+                                            <a href="javascript:void(0)" onclick="deleteEmployee('@item.EmployeeCode')" class="text-danger" title="Delete">
+                                                <i class="bi bi-trash-fill"></i>
+                                            </a>
+                                        </div>
+                                        <span class="badge @(item.IsActive ? "bg-success" : "bg-secondary")">
+                                            @(item.IsActive ? "Active" : "Close")
+                                        </span>
+                            </div>
+                        </td>
+
+                              @*   <td>
                                     <span class="badge @(item.IsActive ? "bg-success" : "bg-secondary")">
-                                        @(item.IsActive ? "Active" : "Inactive")
+                                        @(item.IsActive ? "Active" : "Close")
                                     </span>
-                                </td>
+                                </td> *@
                             </tr>
                         }
                     }

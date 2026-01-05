@@ -25,6 +25,11 @@
     {
       "library": "datatables.net-bs5@1.13.6",
       "destination": "wwwroot/lib/datatables-bs5/"
+    },
+    {
+      "library": "bootstrap-icons@1.10.5",
+      "destination": "wwwroot/lib/bootstrap-icons/"
     }
+  
   ]
 }
