@@ -5,7 +5,6 @@
 
     <div class="accordion-item">
         <h2 class="accordion-header" id="headingOne">
-
             <div class="d-flex justify-content-end">
                 <button class="accordion-button collapsed w-auto"
                         type="button"
@@ -14,27 +13,26 @@
                     Add New Employee
                 </button>
             </div>
-
         </h2>
 
         <div id="collapseOne" class="accordion-collapse collapse">
             <div class="accordion-body">
 
-                <!-- YOUR FORM STARTS HERE -->
-
                 <form id="employeeForm">
 
                     <div class="row mb-3">
                         <div class="col-md-4">
+                            <label class="form-label">Employee Code</label>
+                            <input id="EmployeeCode" name="EmployeeCode" class="form-control" />
+                        </div>
+                        <div class="col-md-4">
                             <label class="form-label">Full Name</label>
                             <input id="FullName" name="FullName" class="form-control" />
                         </div>
-
                         <div class="col-md-4">
                             <label class="form-label">Email</label>
                             <input id="Email" name="Email" class="form-control" />
                         </div>
-
                         <div class="col-md-4">
                             <label class="form-label">Phone</label>
                             <input id="Phone" name="Phone" class="form-control" />
@@ -46,7 +44,6 @@
                             <label class="form-label">Department</label>
                             <input id="Department" name="Department" class="form-control" />
                         </div>
-
                         <div class="col-md-4">
                             <label class="form-label">Designation</label>
                             <input id="Designation" name="Designation" class="form-control" />
@@ -55,44 +52,29 @@
                             <label class="form-label">Join Date</label>
                             <input id="JoinDate" name="JoinDate" type="date" class="form-control" />
                         </div>
-
                     </div>
 
                     <div class="row mb-3">
-                        <div class="col-12">
-
-                            <div class="d-flex justify-content-between align-items-center">
-
-                                <!-- Left side -->
-                                <div class="form-check">
-                                    <input id="IsActive" name="IsActive" type="checkbox" class="form-check-input" />
-                                    <label class="form-check-label" for="IsActive">Active</label>
-                                </div>
-
-                                <!-- Right side -->
-                                <div>
-                                    <button type="button" id="btnSave" class="btn btn-primary">Save</button>
-                                    <a href="/Employee" class="btn btn-secondary ms-2">Cancel</a>
-                                </div>
-
+                        <div class="col-12 d-flex justify-content-between align-items-center">
+                            <div class="form-check">
+                                <input id="IsActive" name="IsActive" type="checkbox" class="form-check-input" />
+                                <label class="form-check-label" for="IsActive">Active</label>
                             </div>
 
+                            <div>
+                                <button type="button" id="btnSave" class="btn btn-primary">Save</button>
+                                <a href="/Employee" class="btn btn-secondary ms-2">Cancel</a>
+                            </div>
                         </div>
                     </div>
 
-
-                   
-
                 </form>
-
-                <!-- YOUR FORM ENDS HERE -->
 
             </div>
         </div>
-
     </div>
-
 </div>
+
 
 
 
@@ -104,6 +86,7 @@
             <table id="employeeTable" class="table table-bordered table-striped">
                 <thead class="table-light">
                     <tr>
+                        <th>Employee Code</th>
                         <th>Name</th>
                         <th>Department</th>
                         <th>Designation</th>
@@ -119,6 +102,7 @@
                         foreach (var item in Model)
                         {
                             <tr>
+                                <td>@(item.EmployeeCode ?? "-")</td>
                                 <td>@(item.FullName ?? "-")</td>
                                 <td>@(item.Department ?? "-")</td>
                                 <td>@(item.Designation ?? "-")</td>

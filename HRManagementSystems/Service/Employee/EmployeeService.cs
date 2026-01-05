@@ -18,7 +18,7 @@ namespace HRManagementSystems.Service.EmployeeService
         public List<Employee> GetAll()
         {
             var employees = new List<Employee>();
-            var sql = @"SELECT FullName, Department, Designation, Email, Phone, JoinDate, IsActive, CreatedDate
+            var sql = @"SELECT EmployeeCode, FullName, Department, Designation, Email, Phone, JoinDate, IsActive, CreatedDate
                 FROM Employees
                 WHERE IsActive = 1";
 
@@ -31,7 +31,8 @@ namespace HRManagementSystems.Service.EmployeeService
                     while (reader.Read())
                     {
                         employees.Add(new Employee
-                        {                          
+                        {
+                            EmployeeCode = reader["EmployeeCode"]?.ToString() ?? string.Empty,
                             FullName = reader["FullName"]?.ToString() ?? string.Empty,
                             Department = reader["Department"]?.ToString(),
                             Designation = reader["Designation"]?.ToString(),
@@ -47,6 +48,35 @@ namespace HRManagementSystems.Service.EmployeeService
 
             return employees;
         }
+
+        public bool Insert(Employee employee)
+        {
+          
+            var sql = @"INSERT INTO Employees 
+                (EmployeeCode, FullName, Department, Designation, Email, Phone, JoinDate, IsActive, CreatedDate)
+                VALUES (@EmployeeCode, @FullName, @Department, @Designation, @Email, @Phone, @JoinDate, @IsActive, @CreatedDate)";
+
+            using (var conn = new SqlConnection(_context.Database.GetConnectionString()))
+            using (var cmd = new SqlCommand(sql, conn))
+            {
+                cmd.Parameters.AddWithValue("@EmployeeCode", employee.EmployeeCode??"");
+                cmd.Parameters.AddWithValue("@FullName", employee.FullName ?? "");
+                cmd.Parameters.AddWithValue("@Department", employee.Department ?? (object)DBNull.Value);
+                cmd.Parameters.AddWithValue("@Designation", employee.Designation ?? (object)DBNull.Value);
+                cmd.Parameters.AddWithValue("@Email", employee.Email ?? (object)DBNull.Value);
+                cmd.Parameters.AddWithValue("@Phone", employee.Phone ?? (object)DBNull.Value);
+                cmd.Parameters.AddWithValue("@JoinDate", employee.JoinDate ?? (object)DBNull.Value);
+                cmd.Parameters.AddWithValue("@IsActive", employee.IsActive);
+                cmd.Parameters.AddWithValue("@CreatedDate", DateTime.Now);
+
+                conn.Open();
+                int rows = cmd.ExecuteNonQuery();
+                return rows > 0;
+            }
+        }
+
+ 
+
 
     }
 }
