@@ -6,20 +6,18 @@
 
 <div class="container-fluid px-3 px-lg-4 py-3">
 
-    <!-- ================= HEADER ================= -->
+    <!-- HEADER -->
     <div class="row g-3 mb-4">
 
-        <!-- Greeting -->
         <div class="col-12 col-md-8">
-            <div class="card h-100 p-4">
+            <div class="card p-4">
                 <h4 class="fw-bold text-primary mb-1">Good Morning, Alex</h4>
                 <p class="text-muted mb-0">Ready to start your day with Zimyo</p>
             </div>
         </div>
 
-        <!-- Work Card -->
         <div class="col-12 col-md-4">
-            <div class="card h-100 p-4">
+            <div class="card p-4">
                 <h6 class="fw-semibold mb-1">Let’s Get to Work</h6>
                 <small class="text-muted d-block mb-2">Monday, Jan 25, 2024</small>
 
@@ -29,14 +27,10 @@
 
                 <div class="row g-2 mt-2">
                     <div class="col-6">
-                        <button class="btn btn-primary w-100 rounded-3">
-                            <i class="bi bi-clock me-1"></i> Clock Out
-                        </button>
+                        <button class="btn btn-primary w-100">Clock Out</button>
                     </div>
                     <div class="col-6">
-                        <button class="btn btn-warning text-white w-100 rounded-3">
-                            Start Break
-                        </button>
+                        <button class="btn btn-warning text-white w-100">Start Break</button>
                     </div>
                 </div>
             </div>
@@ -44,118 +38,87 @@
 
     </div>
 
-    <!-- ================= MAIN GRID ================= -->
+    <!-- GRID -->
     <div class="row g-4">
 
-        <!-- ================= ATTENDANCE ================= -->
-        <div class="col-12 col-sm-6 col-lg-6">
-            <div class="card h-100 p-4">
+        <!-- Attendance -->
+        <div class="col-12 col-lg-6">
+            <div class="card p-4">
                 <h6 class="fw-semibold mb-3">My Attendance</h6>
 
                 <div class="row g-3">
-
                     <div class="col-6">
                         <div class="attendance-card bg-success bg-opacity-10">
                             <span class="badge bg-success">11</span> Present
                         </div>
                     </div>
-
                     <div class="col-6">
                         <div class="attendance-card bg-danger bg-opacity-10">
                             <span class="badge bg-danger">01</span> Absent
                         </div>
                     </div>
-
                     <div class="col-6">
                         <div class="attendance-card bg-warning bg-opacity-10">
                             <span class="badge bg-warning">01</span> Leave
                         </div>
                     </div>
-
                     <div class="col-6">
                         <div class="attendance-card bg-info bg-opacity-10">
-                            <span class="badge bg-info">03</span> Work From Home
+                            <span class="badge bg-info">03</span> WFH
                         </div>
                     </div>
-
                 </div>
             </div>
         </div>
 
-        <!-- ================= HOLIDAYS ================= -->
-        <div class="col-12 col-sm-6 col-lg-6">
-            <div class="card h-100 p-4">
+        <!-- Holidays -->
+        <div class="col-12 col-lg-6">
+            <div class="card p-4">
                 <h6 class="fw-semibold mb-3">Upcoming Holidays</h6>
-
-                <div class="alert alert-danger rounded-3">
-                    🎄 Christmas – Dec 25
-                </div>
-
-                <div class="alert alert-info rounded-3 mb-0">
-                    🎉 New Year – Jan 01
-                </div>
+                <div class="alert alert-danger">🎄 Christmas – Dec 25</div>
+                <div class="alert alert-info mb-0">🎉 New Year – Jan 01</div>
             </div>
         </div>
 
-        <!-- ================= CALENDAR ================= -->
-        <div class="col-12 col-sm-6 col-lg-6">
-            <div class="card h-100 p-4">
+        <!-- Calendar -->
+        <div class="col-12 col-lg-6">
+            <div class="card p-4 calendar-card">
 
-                <div class="d-flex justify-content-between align-items-center mb-3">
-                    <h6 class="fw-semibold mb-0">Calendar</h6>
-                    <span class="fw-semibold">JAN 2024</span>
+                <div class="calendar-header">
+                    <button id="prevMonth" class="cal-btn">&lt;</button>
+                    <h5 id="monthTitle" class="mb-0"></h5>
+                    <button id="nextMonth" class="cal-btn">&gt;</button>
                 </div>
 
-                <div class="calendar-grid text-muted mb-2">
-                    <div>Mon</div>
-                    <div>Tue</div>
-                    <div>Wed</div>
-                    <div>Thu</div>
-                    <div>Fri</div>
-                    <div>Sat</div>
-                    <div>Sun</div>
+                <div class="calendar-weekdays">
+                    <div>Mon</div><div>Tue</div><div>Wed</div>
+                    <div>Thu</div><div>Fri</div><div>Sat</div><div>Sun</div>
                 </div>
 
-                <div class="calendar-grid">
-                    @for (int i = 1; i <= 31; i++)
-                    {
-                        <div class="calendar-day @(i == 15 ? "active" : "")">@i</div>
-                    }
-                </div>
+                <div id="calendarDays" class="calendar-days"></div>
 
             </div>
         </div>
 
-        <!-- ================= LEAVES ================= -->
-        <div class="col-12 col-sm-6 col-lg-6">
-            <div class="card h-100 p-4">
-
+        <!-- Leaves -->
+        <div class="col-12 col-lg-6">
+            <div class="card p-4">
                 <h6 class="fw-semibold mb-2">My Leaves</h6>
+                <p>Total Leaves: <strong>10</strong></p>
+                <p class="text-muted small">Casual: 02 | Sick: 03 | Birthday: 01</p>
 
-                <p class="mb-1">
-                    Total Leaves: <strong>10</strong>
-                </p>
-
-                <p class="text-muted small">
-                    Casual: 02 | Sick: 03 | Birthday: 01
-                </p>
-
-                <div class="row g-2 mt-2">
+                <div class="row g-2">
                     <div class="col-6">
-                        <button class="btn btn-outline-primary w-100 rounded-3">
-                            View Details
-                        </button>
+                        <button class="btn btn-outline-primary w-100">View</button>
                     </div>
                     <div class="col-6">
-                        <button class="btn btn-primary w-100 rounded-3">
-                            Apply
-                        </button>
+                        <button class="btn btn-primary w-100">Apply</button>
                     </div>
                 </div>
-
             </div>
         </div>
 
     </div>
-
 </div>
+
+<script src="~/js/dashboard.js"></script>
