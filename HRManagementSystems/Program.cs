@@ -30,7 +30,7 @@ namespace HRManagementSystems
             });
 
             // ===== Add Services (Dependency Injection) =====
-            builder.Services.AddScoped<ILeaveApply, LeaveApply>();
+            builder.Services.AddScoped<ILeaveApply, LeaveApplyService>();
             builder.Services.AddScoped<IEmployeeService, EmployeeService>();
             builder.Services.AddScoped<IAccountService, AccountService>();
             // Add this to your Program.cs

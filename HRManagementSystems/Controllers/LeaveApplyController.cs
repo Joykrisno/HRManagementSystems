@@ -1,7 +1,9 @@
 ﻿using HRManagementSystems.Models;
 using HRManagementSystems.Service.LeaveApply;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Http;
 using System;
+using System.Collections.Generic;
 using System.Threading.Tasks;
 
 namespace HRManagementSystems.Controllers
@@ -16,17 +18,46 @@ namespace HRManagementSystems.Controllers
         }
 
         // GET: Leave Apply Page
-        [HttpGet]
         public async Task<IActionResult> Index()
         {
-            // Fetch leave types to show in the dropdown
-            ViewBag.LeaveTypes = await _leaveService.GetLeaveTypesAsync();
-            return View();
+            var userId = HttpContext.Session.GetInt32("UserId");
+            var role = HttpContext.Session.GetString("UserRole");
+
+            if (userId == null || string.IsNullOrEmpty(role))
+                return RedirectToAction("Index", "Account");
+
+            var employeeId = userId.Value; // Assuming UserId = EmployeeId
+
+            try
+            {
+                // Get leave types
+                var leaveTypes = await _leaveService.GetLeaveTypesAsync();
+                ViewBag.LeaveTypes = leaveTypes;
+                ViewBag.EmployeeId = employeeId;
+
+                // Get leaves based on role
+                List<Models.LeaveApply> leaves;
+
+                if (role == "Admin")
+                {
+                    leaves = await _leaveService.GetAllLeavesAsync();
+                }
+                else
+                {
+                    leaves = await _leaveService.GetEmployeeLeavesAsync(employeeId);
+                }
+
+                return View(leaves);
+            }
+            catch (Exception ex)
+            {
+                TempData["Error"] = "Error loading page. Please try again.";
+                return View(new List<Models.LeaveApply>());
+            }
         }
 
-        // POST: Submit Leave
+        // POST: Apply Leave
         [HttpPost]
-        [ValidateAntiForgeryToken]
         public async Task<IActionResult> ApplyLeave(
             int employeeId,
             int leaveTypeId,
@@ -36,28 +67,15 @@ namespace HRManagementSystems.Controllers
         {
             try
             {
-                // Basic validation
-                if (employeeId <= 0)
-                {
-                    TempData["Error"] = "Invalid employee.";
-                    return RedirectToAction("Index");
-                }
-
+                // Validation
                 if (fromDate > toDate)
                 {
-                    TempData["Error"] = "From Date cannot be after To Date.";
-                    return RedirectToAction("Index");
+                    return Json(new { success = false, message = "Invalid date range" });
                 }
 
                 var totalDays = (toDate - fromDate).Days + 1;
 
-                if (totalDays <= 0)
-                {
-                    TempData["Error"] = "Total days must be greater than zero.";
-                    return RedirectToAction("Index");
-                }
-
-                // Create leave application object
+                // Create leave application
                 var leaveApplication = new Models.LeaveApply
                 {
                     EmployeeId = employeeId,
@@ -65,27 +83,159 @@ namespace HRManagementSystems.Controllers
                     FromDate = fromDate,
                     ToDate = toDate,
                     TotalDays = totalDays,
-                    Reason = reason,
-                    Status = "Pending",
-                    AppliedDate = DateTime.Now,
-                    ApprovedBy = null,
-                    ApprovedDate = null
+                    Reason = reason
                 };
 
-                // Save leave
                 var result = await _leaveService.ApplyLeaveAsync(leaveApplication);
 
-                if (result)
-                    TempData["Success"] = "Leave applied successfully.";
-                else
-                    TempData["Error"] = "Failed to apply leave.";
+                return Json(new
+                {
+                    success = result,
+                    message = result ? "Leave applied successfully!" : "Failed to apply leave"
+                });
             }
             catch (Exception ex)
             {
-                TempData["Error"] = "An error occurred: " + ex.Message;
+                return Json(new { success = false, message = "An error occurred" });
             }
+        }
 
-            return RedirectToAction("Index");
+        // GET: Leave Details for Edit
+        [HttpGet]
+        public async Task<IActionResult> GetLeaveDetails(int id)
+        {
+            try
+            {
+                var leave = await _leaveService.GetLeaveByIdAsync(id);
+
+                if (leave == null)
+                    return Json(new { success = false, message = "Leave not found" });
+
+                return Json(new
+                {
+                    success = true,
+                    data = new
+                    {
+                        leave.LeaveId,
+                        leave.EmployeeId,
+                        leave.LeaveTypeId,
+                        FromDate = leave.FromDate.ToString("yyyy-MM-dd"),
+                        ToDate = leave.ToDate.ToString("yyyy-MM-dd"),
+                        leave.TotalDays,
+                        leave.Reason,
+                        leave.Status
+                    }
+                });
+            }
+            catch (Exception)
+            {
+                return Json(new { success = false, message = "Error loading leave details" });
+            }
+        }
+
+        // POST: Update Leave
+        [HttpPost]
+        public async Task<IActionResult> UpdateLeave(
+            int leaveId,
+            int leaveTypeId,
+            DateTime fromDate,
+            DateTime toDate,
+            string reason)
+        {
+            try
+            {
+                var totalDays = (toDate - fromDate).Days + 1;
+
+                var leaveApplication = new Models.LeaveApply
+                {
+                    LeaveId = leaveId,
+                    LeaveTypeId = leaveTypeId,
+                    FromDate = fromDate,
+                    ToDate = toDate,
+                    TotalDays = totalDays,
+                    Reason = reason
+                };
+
+                var result = await _leaveService.UpdateLeaveAsync(leaveApplication);
+
+                return Json(new
+                {
+                    success = result,
+                    message = result ? "Leave updated successfully!" : "Cannot update processed leave"
+                });
+            }
+            catch (Exception)
+            {
+                return Json(new { success = false, message = "Error updating leave" });
+            }
+        }
+
+        // POST: Delete Leave
+        [HttpPost]
+        public async Task<IActionResult> DeleteLeave(int id)
+        {
+            try
+            {
+                var result = await _leaveService.DeleteLeaveAsync(id);
+
+                return Json(new
+                {
+                    success = result,
+                    message = result ? "Leave deleted successfully" : "Cannot delete processed leave"
+                });
+            }
+            catch (Exception)
+            {
+                return Json(new { success = false, message = "Error deleting leave" });
+            }
+        }
+
+        // POST: Approve Leave (Admin only)
+        [HttpPost]
+        public async Task<IActionResult> ApproveLeave(int id)
+        {
+            try
+            {
+                var userId = HttpContext.Session.GetInt32("UserId");
+                if (userId == null)
+                    return Json(new { success = false, message = "Not logged in" });
+
+                var result = await _leaveService.ApproveLeaveAsync(id, userId.Value);
+
+                return Json(new
+                {
+                    success = result,
+                    message = result ? "Leave approved!" : "Failed to approve leave"
+                });
+            }
+            catch (Exception)
+            {
+                return Json(new { success = false, message = "Error approving leave" });
+            }
+        }
+
+        // POST: Reject Leave (Admin only)
+        [HttpPost]
+        public async Task<IActionResult> RejectLeave(int id)
+        {
+            try
+            {
+                var userId = HttpContext.Session.GetInt32("UserId");
+                if (userId == null)
+                    return Json(new { success = false, message = "Not logged in" });
+
+                var result = await _leaveService.RejectLeaveAsync(id, userId.Value);
+
+                return Json(new
+                {
+                    success = result,
+                    message = result ? "Leave rejected!" : "Failed to reject leave"
+                });
+            }
+            catch (Exception)
+            {
+                return Json(new { success = false, message = "Error rejecting leave" });
+            }
         }
     }
 }

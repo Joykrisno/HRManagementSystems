@@ -1,17 +1,21 @@
-﻿using System;
-using System.Collections.Generic;
+﻿using System.ComponentModel.DataAnnotations;
+using System.ComponentModel.DataAnnotations.Schema;
 
 namespace HRManagementSystems.Models
 {
     public class LeaveType
     {
-        public int Id { get; set; } // Primary Key
-        public string LeaveName { get; set; }
-        public int TotalDays { get; set; }
-        public bool IsActive { get; set; }
+        [Key]
+        public int LeaveTypeId { get; set; }
 
-        // Navigation
-        public ICollection<LeaveApply> LeaveApplications { get; set; }
-        public ICollection<LeaveBalance> LeaveBalances { get; set; }
+        [Required]
+        [MaxLength(100)]
+        public string LeaveName { get; set; }
+
+        [Required]
+        public int TotalDays { get; set; }
+
+        [Required]
+        public bool IsActive { get; set; } = true;
     }
 }

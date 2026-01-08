@@ -1,1 +1,401 @@
-﻿
+﻿@model List<HRManagementSystems.Models.LeaveApply>
+@{
+    ViewData["Title"] = "Leave Management";
+    var role = Context.Session.GetString("UserRole");
+    var employeeId = ViewBag.EmployeeId as int? ?? 0;
+    var leaveTypes = ViewBag.LeaveTypes as List<LeaveType>;
+    var isAdmin = role == "Admin";
+
+    // Calculate column count
+    var columnCount = isAdmin ? 9 : 8;
+}
+
+<div class="container-fluid px-3 px-lg-4 py-3">
+    <!-- Page Header -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <h4 class="fw-bold text-primary">
+                <i class="fas fa-calendar-check me-2"></i>Leave Management
+            </h4>
+            <p class="text-muted">@(isAdmin ? "Manage all leave applications" : "Apply and track your leaves")</p>
+        </div>
+    </div>
+
+    <!-- Success/Error Messages -->
+    <div id="alertContainer"></div>
+
+    <!-- Add New Leave Accordion (Only for Employees) -->
+    @if (!isAdmin)
+    {
+        <div class="accordion mb-4" id="leaveAccordion">
+            <div class="accordion-item">
+                <h2 class="accordion-header">
+                    <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse"
+                            data-bs-target="#collapseLeaveForm">
+                        <i class="fas fa-plus-circle me-2"></i>Apply New Leave
+                    </button>
+                </h2>
+                <div id="collapseLeaveForm" class="accordion-collapse collapse">
+                    <div class="accordion-body">
+                        <form id="leaveForm" class="p-3 border rounded bg-light">
+                            @Html.AntiForgeryToken()
+                            <input type="hidden" id="EmployeeId" value="@employeeId" />
+
+                            <div class="row g-3">
+                                <!-- Leave Type -->
+                                <div class="col-md-6">
+                                    <label class="form-label fw-bold">Leave Type *</label>
+                                    <select id="LeaveTypeId" class="form-select" required>
+                                        <option value="">-- Select Leave Type --</option>
+                                        @if (leaveTypes != null)
+                                        {
+                                            foreach (var type in leaveTypes)
+                                            {
+                                                <option value="@type.LeaveTypeId">@type.LeaveName</option>
+                                            }
+                                        }
+                                    </select>
+                                    <small id="balanceInfo" class="text-muted">Available: <span id="availableDays">0</span> days</small>
+                                </div>
+
+                                <!-- Date Range -->
+                                <div class="col-md-6">
+                                    <label class="form-label fw-bold">Date Range *</label>
+                                    <div class="input-group">
+                                        <input type="date" id="FromDate" class="form-control" required />
+                                        <span class="input-group-text">to</span>
+                                        <input type="date" id="ToDate" class="form-control" required />
+                                    </div>
+                                </div>
+
+                                <!-- Total Days -->
+                                <div class="col-md-4">
+                                    <label class="form-label fw-bold">Total Days</label>
+                                    <input type="text" id="TotalDays" class="form-control" readonly value="0" />
+                                </div>
+
+                                <!-- Status (Readonly) -->
+                                <div class="col-md-4">
+                                    <label class="form-label fw-bold">Status</label>
+                                    <input type="text" class="form-control" value="Pending" readonly />
+                                </div>
+
+                                <!-- Reason -->
+                                <div class="col-12">
+                                    <label class="form-label fw-bold">Reason *</label>
+                                    <textarea id="Reason" class="form-control" rows="3"
+                                          placeholder="Enter reason for leave..." required></textarea>
+                                </div>
+
+                                <!-- Buttons -->
+                                <div class="col-12">
+                                    <button type="submit" class="btn btn-primary">
+                                        <i class="fas fa-paper-plane me-2"></i>Submit Application
+                                    </button>
+                                    <button type="reset" class="btn btn-outline-secondary">
+                                        <i class="fas fa-redo me-2"></i>Reset
+                                    </button>
+                                </div>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </div>
+    }
+
+    <!-- Leaves Table -->
+    <div class="card">
+        <div class="card-header bg-primary text-white">
+            <h6 class="mb-0">
+                <i class="fas fa-list me-2"></i>
+                @(isAdmin ? "All Leave Applications" : "My Leave Applications")
+            </h6>
+        </div>
+        <div class="card-body">
+            <div class="table-responsive">
+                <table id="leaveTable" class="table table-bordered table-striped table-hover">
+                    <thead class="table-dark">
+                        <tr>
+                            @if (isAdmin)
+                            {
+                                <th>Employee</th>
+                            }
+                            <th>Leave Type</th>
+                            <th>From Date</th>
+                            <th>To Date</th>
+                            <th>Total Days</th>
+                            <th>Reason</th>
+                            <th>Status</th>
+                            <th>Applied Date</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody id="leaveTableBody">
+                        @if (Model != null && Model.Any())
+                        {
+                            foreach (var leave in Model)
+                            {
+                                <tr id="row-@leave.LeaveId">
+                                    @if (isAdmin)
+                                    {
+                                        <td>@leave.Employee?.FullName</td>
+                                    }
+                                    <td>@leave.LeaveType?.LeaveName</td>
+                                    <td>@leave.FromDate.ToString("dd MMM yyyy")</td>
+                                    <td>@leave.ToDate.ToString("dd MMM yyyy")</td>
+                                    <td class="text-center">
+                                        <span class="badge bg-primary rounded-pill">@leave.TotalDays</span>
+                                    </td>
+                                    <td>@(string.IsNullOrEmpty(leave.Reason) ? "-" : leave.Reason)</td>
+                                    <td>
+                                        @{
+                                            var badgeClass = "bg-secondary";
+                                            if (leave.Status == "Pending") badgeClass = "bg-warning";
+                                            else if (leave.Status == "Approved") badgeClass = "bg-success";
+                                            else if (leave.Status == "Rejected") badgeClass = "bg-danger";
+                                        }
+                                        <span class="badge @badgeClass">@leave.Status</span>
+                                    </td>
+                                    <td>@leave.AppliedDate.ToString("dd MMM yyyy hh:mm tt")</td>
+                                    <td>
+                                        <div class="btn-group btn-group-sm">
+                                            @if (isAdmin)
+                                            {
+                                                @if (leave.Status == "Pending")
+                                                {
+                                                    <button onclick="approveLeave(@leave.LeaveId)"
+                                                            class="btn btn-outline-success btn-sm" title="Approve">
+                                                        <i class="fas fa-check"></i>
+                                                    </button>
+                                                    <button onclick="rejectLeave(@leave.LeaveId)"
+                                                            class="btn btn-outline-danger btn-sm" title="Reject">
+                                                        <i class="fas fa-times"></i>
+                                                    </button>
+                                                }
+                                            }
+                                            else
+                                            {
+                                                @if (leave.Status == "Pending")
+                                                {
+                                                    <button onclick="editLeave(@leave.LeaveId)"
+                                                            class="btn btn-outline-primary btn-sm" title="Edit">
+                                                        <i class="fas fa-edit"></i>
+                                                    </button>
+                                                    <button onclick="deleteLeave(@leave.LeaveId)"
+                                                            class="btn btn-outline-danger btn-sm" title="Delete">
+                                                        <i class="fas fa-trash"></i>
+                                                    </button>
+                                                }
+                                            }
+                                            <button onclick="viewLeaveDetails(@leave.LeaveId)"
+                                                    class="btn btn-outline-info btn-sm" title="View">
+                                                <i class="fas fa-eye"></i>
+                                            </button>
+                                        </div>
+                                    </td>
+                                </tr>
+                            }
+                        }
+                        else
+                        {
+                            <tr>
+                                <td colspan="@columnCount" class="text-center text-muted py-4">
+                                    <i class="fas fa-inbox fa-2x mb-3"></i>
+                                    <p>No leave applications found</p>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modal for View/Edit -->
+<div class="modal fade" id="leaveModal" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="modalTitle">Leave Details</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body" id="modalBody">
+                <!-- Content will be loaded via AJAX -->
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        // Calculate total days
+        function calculateTotalDays() {
+            var fromDate = new Date($('#FromDate').val());
+            var toDate = new Date($('#ToDate').val());
+
+            if (fromDate && toDate && fromDate <= toDate) {
+                var diff = Math.ceil((toDate - fromDate) / (1000 * 3600 * 24)) + 1;
+                $('#TotalDays').val(diff);
+            } else {
+                $('#TotalDays').val(0);
+            }
+        }
+
+        // Show message
+        function showMessage(type, text) {
+            var alert = `<div class="alert alert-${type} alert-dismissible fade show">
+                ${text}
+                <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+            </div>`;
+            $('#alertContainer').html(alert);
+        }
+
+        // Apply leave form
+        $('#leaveForm').submit(function(e) {
+            e.preventDefault();
+
+            var formData = {
+                employeeId: $('#EmployeeId').val(),
+                leaveTypeId: $('#LeaveTypeId').val(),
+                fromDate: $('#FromDate').val(),
+                toDate: $('#ToDate').val(),
+                reason: $('#Reason').val()
+            };
+
+            $.ajax({
+                url: '/LeaveApply/ApplyLeave',
+                type: 'POST',
+                data: formData,
+                success: function(response) {
+                    if (response.success) {
+                        showMessage('success', response.message);
+                        $('#leaveForm')[0].reset();
+                        setTimeout(function() {
+                            location.reload();
+                        }, 1500);
+                    } else {
+                        showMessage('danger', response.message);
+                    }
+                },
+                error: function() {
+                    showMessage('danger', 'Error submitting leave');
+                }
+            });
+        });
+
+        // Edit leave
+        function editLeave(id) {
+            $.get('/LeaveApply/GetLeaveDetails', { id: id }, function(response) {
+                if (response.success) {
+                    var data = response.data;
+
+                    // Simple prompt for edit
+                    var newFromDate = prompt('From Date (YYYY-MM-DD):', data.FromDate);
+                    var newToDate = prompt('To Date (YYYY-MM-DD):', data.ToDate);
+                    var newReason = prompt('Reason:', data.Reason);
+
+                    if (newFromDate && newToDate) {
+                        $.post('/LeaveApply/UpdateLeave', {
+                            leaveId: id,
+                            leaveTypeId: data.LeaveTypeId,
+                            fromDate: newFromDate,
+                            toDate: newToDate,
+                            reason: newReason
+                        }, function(response) {
+                            showMessage(response.success ? 'success' : 'danger', response.message);
+                            if (response.success) {
+                                setTimeout(function() {
+                                    location.reload();
+                                }, 1000);
+                            }
+                        });
+                    }
+                } else {
+                    showMessage('danger', response.message);
+                }
+            });
+        }
+
+        // Delete leave
+        function deleteLeave(id) {
+            if (confirm('Are you sure you want to delete this leave?')) {
+                $.post('/LeaveApply/DeleteLeave', { id: id }, function(response) {
+                    showMessage(response.success ? 'success' : 'danger', response.message);
+                    if (response.success) {
+                        $('#row-' + id).remove();
+                    }
+                });
+            }
+        }
+
+        // Approve leave
+        function approveLeave(id) {
+            if (confirm('Approve this leave?')) {
+                $.post('/LeaveApply/ApproveLeave', { id: id }, function(response) {
+                    showMessage(response.success ? 'success' : 'danger', response.message);
+                    if (response.success) {
+                        setTimeout(function() {
+                            location.reload();
+                        }, 1000);
+                    }
+                });
+            }
+        }
+
+        // Reject leave
+        function rejectLeave(id) {
+            if (confirm('Reject this leave?')) {
+                $.post('/LeaveApply/RejectLeave', { id: id }, function(response) {
+                    showMessage(response.success ? 'success' : 'danger', response.message);
+                    if (response.success) {
+                        setTimeout(function() {
+                            location.reload();
+                        }, 1000);
+                    }
+                });
+            }
+        }
+
+        // View details
+        function viewLeaveDetails(id) {
+            $.get('/LeaveApply/GetLeaveDetails', { id: id }, function(response) {
+                if (response.success) {
+                    var data = response.data;
+                    var details = `
+                        <div class="p-3">
+                            <h6>Leave Details</h6>
+                            <p><strong>From:</strong> ${data.FromDate}</p>
+                            <p><strong>To:</strong> ${data.ToDate}</p>
+                            <p><strong>Total Days:</strong> ${data.TotalDays}</p>
+                            <p><strong>Status:</strong> ${data.Status}</p>
+                            <p><strong>Reason:</strong> ${data.Reason || 'None'}</p>
+                        </div>
+                    `;
+
+                    $('#modalBody').html(details);
+                    $('#leaveModal').modal('show');
+                } else {
+                    showMessage('danger', response.message);
+                }
+            });
+        }
+
+        // Initialize
+        $(document).ready(function() {
+            // Set min date to today
+            var today = new Date().toISOString().split('T')[0];
+            $('#FromDate').attr('min', today);
+            $('#FromDate').val(today);
+            $('#ToDate').val(today);
+
+            // Event listeners
+            $('#FromDate, #ToDate').on('change', calculateTotalDays);
+            calculateTotalDays();
+
+            // Simple table (no DataTables)
+            $('#leaveTable').addClass('table-bordered table-striped');
+        });
+    </script>
+}

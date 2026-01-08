@@ -10,22 +10,48 @@ namespace HRManagementSystems.LeaveManagementDBContext
         {
         }
 
-        public DbSet<LeaveApply> LeaveApplications { get; set; }
+        // DbSets
         public DbSet<LeaveType> LeaveTypes { get; set; }
+        public DbSet<LeaveApply> LeaveApplications { get; set; }
         public DbSet<LeaveBalance> LeaveBalances { get; set; }
         public DbSet<Employee> Employees { get; set; }
         public DbSet<User> Users { get; set; }
         public DbSet<Attendances> Attendances { get; set; }
         public DbSet<Notification> Notifications { get; set; }
-        
 
-        //protected override void OnModelCreating(ModelBuilder modelBuilder)
-        //{
-        //    base.OnModelCreating(modelBuilder);
+        protected override void OnModelCreating(ModelBuilder modelBuilder)
+        {
+            base.OnModelCreating(modelBuilder);
 
-        //    modelBuilder.Entity<LeaveApply>()
-        //        .HasKey(x => x.LeaveId);
-        //}
+            // LeaveApply configuration
+            modelBuilder.Entity<LeaveApply>(entity =>
+            {
+                entity.HasKey(e => e.LeaveId);
 
+                entity.HasOne(e => e.Employee)
+                      .WithMany(e => e.LeaveApplications)
+                      .HasForeignKey(e => e.EmployeeId)
+                      .OnDelete(DeleteBehavior.Restrict);
+
+                entity.HasOne(e => e.LeaveType)
+                      .WithMany()
+                      .HasForeignKey(e => e.LeaveTypeId)
+                      .OnDelete(DeleteBehavior.Restrict);
+
+                entity.HasOne(e => e.ApprovedByUser)
+                      .WithMany()
+                      .HasForeignKey(e => e.ApprovedBy)
+                      .OnDelete(DeleteBehavior.Restrict);
+            });
+
+            // LeaveBalance configuration
+            modelBuilder.Entity<LeaveBalance>(entity =>
+            {
+                entity.HasKey(e => e.BalanceId);
+
+                entity.HasIndex(e => new { e.EmployeeId, e.LeaveTypeId, e.LeaveYear })
+                      .IsUnique();
+            });
+        }
     }
 }
