@@ -17,15 +17,15 @@
         </div>
 
         <div class="col-12 col-md-4">
-            <div class="card p-4">
+            <div class="card p-3">
                 <h6 class="fw-semibold mb-1">Let’s Get to Work</h6>
                 <small class="text-muted d-block mb-2">Monday, Jan 25, 2024</small>
 
-                <div class="progress my-2" style="height:6px">
+                <div class="progress my-2" style="height:5px">
                     <div class="progress-bar bg-success" style="width:40%"></div>
                 </div>
 
-                <div class="row g-2 mt-2">
+                <div class="row g-2 mt-1">
                     <div class="col-6">
                         <button class="btn btn-primary w-100">Clock Out</button>
                     </div>
@@ -44,32 +44,73 @@
         <!-- Attendance -->
         <div class="col-12 col-lg-6">
             <div class="card p-4">
-                <h6 class="fw-semibold mb-3">My Attendance</h6>
+
+                <!-- Header -->
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <h6 class="fw-semibold mb-0">My Attendance</h6>
+                    <span class="text-muted small fw-medium">This Month</span>
+                </div>
 
                 <div class="row g-3">
+
+                    <!-- Present -->
                     <div class="col-6">
                         <div class="attendance-card bg-success bg-opacity-10">
-                            <span class="badge bg-success">11</span> Present
+                            <span class="attendance-icon text-success">
+                                <i class="bi bi-check-circle-fill"></i>
+                            </span>
+                            Present
+                            <div class="progress mt-2">
+                                <div class="progress-bar bg-success" style="width:70%"></div>
+                            </div>
                         </div>
                     </div>
+
+                    <!-- Absent -->
                     <div class="col-6">
                         <div class="attendance-card bg-danger bg-opacity-10">
-                            <span class="badge bg-danger">01</span> Absent
+                            <span class="attendance-icon text-danger">
+                                <i class="bi bi-x-circle-fill"></i>
+                            </span>
+                            Absent
+                            <div class="progress mt-2">
+                                <div class="progress-bar bg-danger" style="width:10%"></div>
+                            </div>
                         </div>
                     </div>
+
+                    <!-- Leave -->
                     <div class="col-6">
                         <div class="attendance-card bg-warning bg-opacity-10">
-                            <span class="badge bg-warning">01</span> Leave
+                            <span class="attendance-icon text-warning">
+                                <i class="bi bi-calendar-check-fill"></i>
+                            </span>
+                            Leave
+                            <div class="progress mt-2">
+                                <div class="progress-bar bg-warning" style="width:10%"></div>
+                            </div>
                         </div>
                     </div>
+
+                    <!-- WFH -->
                     <div class="col-6">
                         <div class="attendance-card bg-info bg-opacity-10">
-                            <span class="badge bg-info">03</span> WFH
+                            <span class="attendance-icon text-info">
+                                <i class="bi bi-house-door-fill"></i>
+                            </span>
+                            WFH
+                            <div class="progress mt-2">
+                                <div class="progress-bar bg-info" style="width:20%"></div>
+                            </div>
                         </div>
                     </div>
+
                 </div>
             </div>
         </div>
+
+
+
 
         <!-- Holidays -->
         <div class="col-12 col-lg-6">
