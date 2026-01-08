@@ -1,19 +1,47 @@
 ﻿using System;
 using System.Collections.Generic;
+using System.ComponentModel.DataAnnotations;
 
 namespace HRManagementSystems.Models
 {
     public class Employee
     {
+        [Key]
         public int EmployeeId { get; set; }
-        public string EmployeeCode { get; set; } = string.Empty;
-        public string FullName { get; set; } = string.Empty;
-        public string? Department { get; set; }
-        public string? Designation { get; set; }
-        public string? Email { get; set; }
-        public string? Phone { get; set; }
+
+        [Required]
+        [MaxLength(50)]
+        public string EmployeeCode { get; set; } // ZKTeco UserId
+
+        [Required]
+        [MaxLength(150)]
+        public string FullName { get; set; }
+
+        [MaxLength(100)]
+        public string Department { get; set; }
+
+        [MaxLength(100)]
+        public string Designation { get; set; }
+
+        [MaxLength(150)]
+        public string Email { get; set; }
+
+        [MaxLength(20)]
+        public string Phone { get; set; }
+
         public DateTime? JoinDate { get; set; }
+
+        [Required]
         public bool IsActive { get; set; }
+
+        [Required]
         public DateTime CreatedDate { get; set; }
+
+        // Navigation properties
+        public virtual ICollection<Attendances> Attendances { get; set; }
+        public virtual ICollection<LeaveApply> LeaveApplications { get; set; }
+        public virtual ICollection<LeaveBalance> LeaveBalances { get; set; }
+        public virtual ICollection<Notification> Notifications { get; set; }
+        public virtual ICollection<User> Users { get; set; }
     }
 }
