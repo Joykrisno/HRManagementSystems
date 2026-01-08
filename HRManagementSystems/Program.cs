@@ -1,5 +1,6 @@
 using HRManagementSystems.LeaveManagementDBContext;
 using HRManagementSystems.Service.Accounts;
+using HRManagementSystems.Service.Dashboard;
 using HRManagementSystems.Service.EmployeeService;
 using HRManagementSystems.Service.LeaveApply;
 using Microsoft.EntityFrameworkCore;
@@ -32,6 +33,8 @@ namespace HRManagementSystems
             builder.Services.AddScoped<ILeaveApply, LeaveApply>();
             builder.Services.AddScoped<IEmployeeService, EmployeeService>();
             builder.Services.AddScoped<IAccountService, AccountService>();
+            // Add this to your Program.cs
+            builder.Services.AddScoped<IDashboardService, DashboardService>();
 
             var app = builder.Build();
 

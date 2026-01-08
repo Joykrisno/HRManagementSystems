@@ -1,0 +1,180 @@
+﻿@model HRManagementSystems.Models.AdminDashboardVM
+@{
+    ViewData["Title"] = "Admin Dashboard";
+}
+
+<link href="~/css/dashboard.css" rel="stylesheet" />
+
+<div class="container-fluid px-3 px-lg-4 py-3">
+
+    <h4 class="fw-bold text-primary mb-4">Admin Dashboard</h4>
+
+    <!-- Summary Cards -->
+    <div class="row g-3 mb-4">
+        <div class="col-6 col-md-3">
+            <div class="card p-3 bg-primary text-white">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h6 class="mb-0">Total Employees</h6>
+                        <h2 class="mt-2 mb-0">@Model.TotalEmployees</h2>
+                    </div>
+                    <i class="fas fa-users fa-2x"></i>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-6 col-md-3">
+            <div class="card p-3 bg-success text-white">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h6 class="mb-0">Present Today</h6>
+                        <h2 class="mt-2 mb-0">@Model.PresentToday</h2>
+                    </div>
+                    <i class="fas fa-user-check fa-2x"></i>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-6 col-md-3">
+            <div class="card p-3 bg-warning text-white">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h6 class="mb-0">Pending Leaves</h6>
+                        <h2 class="mt-2 mb-0">@Model.PendingLeaves</h2>
+                    </div>
+                    <i class="fas fa-hourglass-half fa-2x"></i>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-6 col-md-3">
+            <div class="card p-3 bg-info text-white">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h6 class="mb-0">Approved Leaves</h6>
+                        <h2 class="mt-2 mb-0">@Model.ApprovedLeaves</h2>
+                    </div>
+                    <i class="fas fa-calendar-check fa-2x"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Charts & Tables -->
+    <div class="row g-4">
+
+        <!-- Recent Leave Requests -->
+        <div class="col-12 col-lg-7">
+            <div class="card p-4">
+                <h6 class="fw-semibold mb-3">Recent Leave Requests</h6>
+                <div class="table-responsive">
+                    <table class="table table-hover">
+                        <thead>
+                            <tr>
+                                <th>Employee</th>
+                                <th>Leave Type</th>
+                                <th>From - To</th>
+                                <th>Status</th>
+                                <th>Action</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var leave in Model.RecentLeaveRequests)
+                            {
+                                <tr>
+                                    <td>@leave.Employee?.FullName</td>
+                                    <td>@leave.LeaveTypeId</td>
+                                    <td>@leave.FromDate.ToString("dd MMM") - @leave.ToDate.ToString("dd MMM")</td>
+                                    <td>
+                                        <span class="badge bg-warning">@leave.Status</span>
+                                    </td>
+                                    <td>
+                                        <a href="#" class="btn btn-sm btn-outline-primary">View</a>
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- Attendance Chart -->
+        <div class="col-12 col-lg-5">
+            <div class="card p-4">
+                <h6 class="fw-semibold mb-3">Attendance Summary (Last 3 Months)</h6>
+                <canvas id="attendanceChart" height="250"></canvas>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- Quick Admin Actions -->
+    <div class="row g-3 mt-4">
+        <div class="col-12">
+            <div class="card p-4">
+                <h6 class="fw-semibold mb-3">Quick Admin Actions</h6>
+                <div class="row g-2">
+                    <div class="col-6 col-md-3">
+                        <a asp-controller="Employee" asp-action="Index" class="btn btn-outline-primary w-100">
+                            <i class="fas fa-users me-2"></i>Manage Employees
+                        </a>
+                    </div>
+                    <div class="col-6 col-md-3">
+                        <a asp-controller="Leave" asp-action="Approval" class="btn btn-outline-success w-100">
+                            <i class="fas fa-check-circle me-2"></i>Approve Leaves
+                        </a>
+                    </div>
+                    <div class="col-6 col-md-3">
+                        <a asp-controller="Attendance" asp-action="Manage" class="btn btn-outline-info w-100">
+                            <i class="fas fa-calendar-alt me-2"></i>Attendance Report
+                        </a>
+                    </div>
+                    <div class="col-6 col-md-3">
+                        <a asp-controller="Device" asp-action="Index" class="btn btn-outline-secondary w-100">
+                            <i class="fas fa-desktop me-2"></i>Device Setup
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+</div>
+
+<!-- Chart.js -->
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+    // Attendance Chart
+    const ctx = document.getElementById('attendanceChart').getContext('2d');
+    const months = @Html.Raw(Json.Serialize(Model.AttendanceSummary.Select(a => a.Month)));
+    const presentData = @Html.Raw(Json.Serialize(Model.AttendanceSummary.Select(a => a.Present)));
+    const absentData = @Html.Raw(Json.Serialize(Model.AttendanceSummary.Select(a => a.Absent)));
+
+    new Chart(ctx, {
+        type: 'bar',
+        data: {
+            labels: months,
+            datasets: [
+                {
+                    label: 'Present',
+                    data: presentData,
+                    backgroundColor: '#28a745'
+                },
+                {
+                    label: 'Absent',
+                    data: absentData,
+                    backgroundColor: '#dc3545'
+                }
+            ]
+        },
+        options: {
+            responsive: true,
+            scales: {
+                y: {
+                    beginAtZero: true
+                }
+            }
+        }
+    });
+</script>

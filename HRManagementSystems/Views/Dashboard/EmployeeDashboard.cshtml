@@ -1,0 +1,152 @@
+﻿@model HRManagementSystems.Models.EmployeeDashboardVM
+@{
+    ViewData["Title"] = "Employee Dashboard";
+    var userName = Context.Session.GetString("UserName") ?? "Employee";
+}
+
+<link href="~/css/dashboard.css" rel="stylesheet" />
+
+<div class="container-fluid px-3 px-lg-4 py-3">
+
+    <!-- HEADER -->
+    <div class="row g-3 mb-4">
+        <div class="col-12 col-md-8">
+            <div class="card p-4">
+                <h4 class="fw-bold text-primary mb-1">Good Morning, @userName</h4>
+                <p class="text-muted mb-0">@Model.TodayDate</p>
+            </div>
+        </div>
+
+        <div class="col-12 col-md-4">
+            <div class="card p-3">
+                <h6 class="fw-semibold mb-1">Let’s Get to Work</h6>
+                <small class="text-muted d-block mb-2">@Model.TodayDate</small>
+
+                <div class="progress my-2" style="height:5px">
+                    <div class="progress-bar bg-success" style="width:40%"></div>
+                </div>
+
+                <div class="row g-2 mt-1">
+                    <div class="col-6">
+                        <button class="btn btn-primary w-100">Clock In</button>
+                    </div>
+                    <div class="col-6">
+                        <button class="btn btn-warning text-white w-100">Start Break</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- GRID -->
+    <div class="row g-4">
+
+        <!-- Attendance Summary -->
+        <div class="col-12 col-lg-6">
+            <div class="card p-4">
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <h6 class="fw-semibold mb-0">My Attendance (This Month)</h6>
+                    <span class="text-muted small fw-medium">@DateTime.Now.ToString("MMMM yyyy")</span>
+                </div>
+
+                <div class="row g-3">
+                    <div class="col-6">
+                        <div class="attendance-card bg-success bg-opacity-10">
+                            <span class="attendance-icon text-success">
+                                <i class="bi bi-check-circle-fill"></i>
+                            </span>
+                            Present
+                            <h4 class="mt-2">@Model.PresentCount</h4>
+                        </div>
+                    </div>
+                    <div class="col-6">
+                        <div class="attendance-card bg-danger bg-opacity-10">
+                            <span class="attendance-icon text-danger">
+                                <i class="bi bi-x-circle-fill"></i>
+                            </span>
+                            Absent
+                            <h4 class="mt-2">@Model.AbsentCount</h4>
+                        </div>
+                    </div>
+                    <div class="col-6">
+                        <div class="attendance-card bg-warning bg-opacity-10">
+                            <span class="attendance-icon text-warning">
+                                <i class="bi bi-calendar-check-fill"></i>
+                            </span>
+                            Leave Taken
+                            <h4 class="mt-2">@Model.LeaveCount</h4>
+                        </div>
+                    </div>
+                    <div class="col-6">
+                        <div class="attendance-card bg-info bg-opacity-10">
+                            <span class="attendance-icon text-info">
+                                <i class="bi bi-hourglass-split"></i>
+                            </span>
+                            Pending Leave
+                            <h4 class="mt-2">@Model.PendingLeaveCount</h4>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Holidays -->
+        <div class="col-12 col-lg-6">
+            <div class="card p-4">
+                <h6 class="fw-semibold mb-3">Upcoming Holidays</h6>
+                @foreach (var holiday in Model.HolidayList)
+                {
+                    <div class="alert alert-info mb-2">@holiday</div>
+                }
+            </div>
+        </div>
+
+        <!-- Calendar -->
+        <div class="col-12 col-lg-6">
+            <div class="card p-4 calendar-card">
+                <div class="calendar-header">
+                    <button id="prevMonth" class="cal-btn">&lt;</button>
+                    <h5 id="monthTitle" class="mb-0"></h5>
+                    <button id="nextMonth" class="cal-btn">&gt;</button>
+                </div>
+                <div class="calendar-weekdays">
+                    <div>Mon</div><div>Tue</div><div>Wed</div>
+                    <div>Thu</div><div>Fri</div><div>Sat</div><div>Sun</div>
+                </div>
+                <div id="calendarDays" class="calendar-days"></div>
+            </div>
+        </div>
+
+        <!-- Quick Actions -->
+        <div class="col-12 col-lg-6">
+            <div class="card p-4">
+                <h6 class="fw-semibold mb-2">Quick Actions</h6>
+                <div class="row g-2">
+                    <div class="col-6">
+                        <a asp-controller="LeaveApply" asp-action="Index" class="btn btn-outline-primary w-100">
+                            Apply Leave
+                        </a>
+                    </div>
+                    <div class="col-6">
+                        <a asp-controller="Attendance" asp-action="Index" class="btn btn-outline-success w-100">
+                            View Attendance
+                        </a>
+                    </div>
+                    <div class="col-6 mt-2">
+                        <a asp-controller="Leave" asp-action="MyLeaves" class="btn btn-outline-info w-100">
+                            My Leaves
+                        </a>
+                    </div>
+                    <div class="col-6 mt-2">
+                        <a asp-controller="Account" asp-action="Profile" class="btn btn-outline-secondary w-100">
+                            My Profile
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+    </div>
+</div>
+
+<script src="~/js/dashboard.js"></script>
