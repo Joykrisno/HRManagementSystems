@@ -24,22 +24,24 @@
     <!-- Success/Error Messages -->
     <div id="alertContainer"></div>
 
-    <!-- Add New Leave Accordion (Only for Employees) -->
+    <!-- Leave Form Accordion (Always visible for Employees) -->
     @if (!isAdmin)
     {
         <div class="accordion mb-4" id="leaveAccordion">
             <div class="accordion-item">
                 <h2 class="accordion-header">
-                    <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse"
+                    <button class="accordion-button" type="button" data-bs-toggle="collapse"
                             data-bs-target="#collapseLeaveForm">
-                        <i class="fas fa-plus-circle me-2"></i>Apply New Leave
+                        <i class="fas fa-plus-circle me-2"></i>
+                        <span id="formTitle">Apply New Leave</span>
                     </button>
                 </h2>
-                <div id="collapseLeaveForm" class="accordion-collapse collapse">
+                <div id="collapseLeaveForm" class="accordion-collapse collapse show">
                     <div class="accordion-body">
                         <form id="leaveForm" class="p-3 border rounded bg-light">
                             @Html.AntiForgeryToken()
                             <input type="hidden" id="EmployeeId" value="@employeeId" />
+                            <input type="hidden" id="LeaveId" value="0" /> <!-- For edit mode -->
 
                             <div class="row g-3">
                                 <!-- Leave Type -->
@@ -55,7 +57,6 @@
                                             }
                                         }
                                     </select>
-                                    <small id="balanceInfo" class="text-muted">Available: <span id="availableDays">0</span> days</small>
                                 </div>
 
                                 <!-- Date Range -->
@@ -74,10 +75,18 @@
                                     <input type="text" id="TotalDays" class="form-control" readonly value="0" />
                                 </div>
 
-                                <!-- Status (Readonly) -->
+                                <!-- Current Status (Visible in Edit Mode) -->
                                 <div class="col-md-4">
                                     <label class="form-label fw-bold">Status</label>
-                                    <input type="text" class="form-control" value="Pending" readonly />
+                                    <input type="text" id="CurrentStatus" class="form-control" readonly
+                                           style="display: none;" />
+                                </div>
+
+                                <!-- Leave ID (Visible in Edit Mode) -->
+                                <div class="col-md-4">
+                                    <label class="form-label fw-bold">Leave ID</label>
+                                    <input type="text" id="LeaveIdDisplay" class="form-control" readonly
+                                           style="display: none;" />
                                 </div>
 
                                 <!-- Reason -->
@@ -87,14 +96,36 @@
                                           placeholder="Enter reason for leave..." required></textarea>
                                 </div>
 
-                                <!-- Buttons -->
+                                <!-- Validation Errors -->
                                 <div class="col-12">
-                                    <button type="submit" class="btn btn-primary">
-                                        <i class="fas fa-paper-plane me-2"></i>Submit Application
-                                    </button>
-                                    <button type="reset" class="btn btn-outline-secondary">
-                                        <i class="fas fa-redo me-2"></i>Reset
-                                    </button>
+                                    <div id="validationErrors" class="alert alert-danger d-none"></div>
+                                </div>
+
+                                <!-- Action Buttons -->
+                                <div class="col-12">
+                                    <div class="d-flex gap-2">
+                                        <!-- Submit/Update Button -->
+                                        <button type="submit" id="btnSubmit" class="btn btn-primary">
+                                            <i class="fas fa-paper-plane me-2"></i>Submit Application
+                                        </button>
+
+                                        <!-- Update Button (Visible in Edit Mode) -->
+                                        <button type="button" id="btnUpdate" class="btn btn-warning"
+                                                style="display: none;">
+                                            <i class="fas fa-save me-2"></i>Update Leave
+                                        </button>
+
+                                        <!-- Cancel Edit Button (Visible in Edit Mode) -->
+                                        <button type="button" id="btnCancelEdit" class="btn btn-outline-secondary"
+                                                style="display: none;">
+                                            <i class="fas fa-times me-2"></i>Cancel Edit
+                                        </button>
+
+                                        <!-- Reset Button -->
+                                        <button type="reset" id="btnReset" class="btn btn-outline-secondary">
+                                            <i class="fas fa-redo me-2"></i>Reset
+                                        </button>
+                                    </div>
                                 </div>
                             </div>
                         </form>
@@ -106,15 +137,21 @@
 
     <!-- Leaves Table -->
     <div class="card">
-        <div class="card-header bg-primary text-white">
+        <div class="card-header bg-primary text-white d-flex justify-content-between align-items-center">
             <h6 class="mb-0">
                 <i class="fas fa-list me-2"></i>
                 @(isAdmin ? "All Leave Applications" : "My Leave Applications")
             </h6>
+            @if (!isAdmin)
+            {
+                <button class="btn btn-light btn-sm" onclick="showNewForm()">
+                    <i class="fas fa-plus me-1"></i>New Leave
+                </button>
+            }
         </div>
         <div class="card-body">
             <div class="table-responsive">
-                <table id="leaveTable" class="table table-bordered table-striped table-hover">
+                <table id="leaveTable" class="table table-bordered table-striped">
                     <thead class="table-dark">
                         <tr>
                             @if (isAdmin)
@@ -213,15 +250,15 @@
     </div>
 </div>
 
-<!-- Modal for View/Edit -->
-<div class="modal fade" id="leaveModal" tabindex="-1">
+<!-- View Details Modal -->
+<div class="modal fade" id="viewModal" tabindex="-1">
     <div class="modal-dialog modal-lg">
         <div class="modal-content">
             <div class="modal-header">
-                <h5 class="modal-title" id="modalTitle">Leave Details</h5>
+                <h5 class="modal-title">Leave Details</h5>
                 <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
             </div>
-            <div class="modal-body" id="modalBody">
+            <div class="modal-body" id="viewModalBody">
                 <!-- Content will be loaded via AJAX -->
             </div>
         </div>
@@ -230,14 +267,19 @@
 
 @section Scripts {
     <script>
+        // Global variables
+        var isEditMode = false;
+        var currentLeaveId = 0;
+
         // Calculate total days
         function calculateTotalDays() {
-            var fromDate = new Date($('#FromDate').val());
-            var toDate = new Date($('#ToDate').val());
+            const fromDate = new Date($('#FromDate').val());
+            const toDate = new Date($('#ToDate').val());
 
             if (fromDate && toDate && fromDate <= toDate) {
-                var diff = Math.ceil((toDate - fromDate) / (1000 * 3600 * 24)) + 1;
-                $('#TotalDays').val(diff);
+                const timeDiff = toDate.getTime() - fromDate.getTime();
+                const dayDiff = Math.ceil(timeDiff / (1000 * 3600 * 24)) + 1;
+                $('#TotalDays').val(dayDiff);
             } else {
                 $('#TotalDays').val(0);
             }
@@ -245,24 +287,204 @@
 
         // Show message
         function showMessage(type, text) {
-            var alert = `<div class="alert alert-${type} alert-dismissible fade show">
+            const alert = `<div class="alert alert-${type} alert-dismissible fade show">
                 ${text}
                 <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
             </div>`;
             $('#alertContainer').html(alert);
         }
 
-        // Apply leave form
+        // Show validation errors
+        function showValidationErrors(errors) {
+            if (errors.length > 0) {
+                $('#validationErrors').html('<ul><li>' + errors.join('</li><li>') + '</li></ul>');
+                $('#validationErrors').removeClass('d-none');
+                return false;
+            } else {
+                $('#validationErrors').addClass('d-none');
+                return true;
+            }
+        }
+
+        // Validate form
+        function validateForm() {
+            var errors = [];
+
+            // Leave type
+            if (!$('#LeaveTypeId').val()) {
+                errors.push('Please select a leave type');
+            }
+
+            // Dates
+            var fromDate = $('#FromDate').val();
+            var toDate = $('#ToDate').val();
+
+            if (!fromDate) errors.push('From Date is required');
+            if (!toDate) errors.push('To Date is required');
+
+            if (fromDate && toDate) {
+                var from = new Date(fromDate);
+                var to = new Date(toDate);
+                var today = new Date();
+                today.setHours(0, 0, 0, 0);
+
+                if (from < today) {
+                    errors.push('From Date cannot be in the past');
+                }
+
+                if (from > to) {
+                    errors.push('From Date cannot be after To Date');
+                }
+
+                var totalDays = (to - from) / (1000 * 3600 * 24) + 1;
+                if (totalDays <= 0) {
+                    errors.push('Total days must be greater than 0');
+                }
+            }
+
+            // Reason
+            var reason = $('#Reason').val().trim();
+            if (!reason) {
+                errors.push('Reason is required');
+            }
+
+            if (reason.length < 10) {
+                errors.push('Reason must be at least 10 characters');
+            }
+
+            if (reason.length > 500) {
+                errors.push('Reason cannot exceed 500 characters');
+            }
+
+            return showValidationErrors(errors);
+        }
+
+        // Switch to edit mode
+        function switchToEditMode(leaveId, data) {
+            isEditMode = true;
+            currentLeaveId = leaveId;
+
+            // Update form title
+            $('#formTitle').html('<i class="fas fa-edit me-2"></i>Edit Leave');
+
+            // Fill form with data
+            $('#LeaveId').val(leaveId);
+            $('#LeaveTypeId').val(data.LeaveTypeId);
+            $('#FromDate').val(data.FromDate);
+            $('#ToDate').val(data.ToDate);
+            $('#Reason').val(data.Reason);
+
+            // Show additional fields
+            $('#LeaveIdDisplay').val(leaveId).show();
+            $('#CurrentStatus').val(data.Status).show();
+            $('#LeaveIdDisplay').prev('label').show();
+            $('#CurrentStatus').prev('label').show();
+
+            // Calculate total days
+            calculateTotalDays();
+
+            // Switch buttons
+            $('#btnSubmit').hide();
+            $('#btnUpdate').show();
+            $('#btnCancelEdit').show();
+
+            // Expand accordion
+            $('#collapseLeaveForm').collapse('show');
+
+            // Scroll to form
+            $('html, body').animate({
+                scrollTop: $('#leaveAccordion').offset().top - 20
+            }, 500);
+        }
+
+        // Switch to new mode
+        function switchToNewMode() {
+            isEditMode = false;
+            currentLeaveId = 0;
+
+            // Update form title
+            $('#formTitle').html('<i class="fas fa-plus-circle me-2"></i>Apply New Leave');
+
+            // Reset form
+            $('#leaveForm')[0].reset();
+            $('#LeaveId').val('0');
+
+            // Hide additional fields
+            $('#LeaveIdDisplay').hide();
+            $('#CurrentStatus').hide();
+            $('#LeaveIdDisplay').prev('label').hide();
+            $('#CurrentStatus').prev('label').hide();
+
+            // Reset total days
+            $('#TotalDays').val('0');
+
+            // Switch buttons
+            $('#btnSubmit').show();
+            $('#btnUpdate').hide();
+            $('#btnCancelEdit').hide();
+
+            // Clear validation errors
+            $('#validationErrors').addClass('d-none');
+
+            // Set default dates
+            var today = new Date().toISOString().split('T')[0];
+            $('#FromDate').val(today);
+            $('#ToDate').val(today);
+            calculateTotalDays();
+
+            // Expand accordion
+            $('#collapseLeaveForm').collapse('show');
+        }
+
+        // Show new form
+        function showNewForm() {
+            switchToNewMode();
+        }
+
+        // Edit leave
+        function editLeave(id) {
+            $.get('/LeaveApply/GetLeaveDetails', { id: id }, function(response) {
+                if (response.success) {
+                    switchToEditMode(id, response.data);
+                } else {
+                    showMessage('danger', response.message);
+                }
+            });
+        }
+
+        // Cancel edit
+        $('#btnCancelEdit').click(function() {
+            if (confirm('Cancel editing? Any changes will be lost.')) {
+                switchToNewMode();
+            }
+        });
+
+        // Handle form reset
+        $('#btnReset').click(function() {
+            if (isEditMode) {
+                if (confirm('Reset form? This will reload the current leave data.')) {
+                    editLeave(currentLeaveId);
+                }
+            } else {
+                switchToNewMode();
+            }
+        });
+
+        // Submit new leave
         $('#leaveForm').submit(function(e) {
             e.preventDefault();
+
+            if (!validateForm()) return;
 
             var formData = {
                 employeeId: $('#EmployeeId').val(),
                 leaveTypeId: $('#LeaveTypeId').val(),
                 fromDate: $('#FromDate').val(),
                 toDate: $('#ToDate').val(),
-                reason: $('#Reason').val()
+                reason: $('#Reason').val().trim()
             };
+
+            showMessage('info', 'Submitting leave application...');
 
             $.ajax({
                 url: '/LeaveApply/ApplyLeave',
@@ -271,7 +493,7 @@
                 success: function(response) {
                     if (response.success) {
                         showMessage('success', response.message);
-                        $('#leaveForm')[0].reset();
+                        switchToNewMode();
                         setTimeout(function() {
                             location.reload();
                         }, 1500);
@@ -285,77 +507,90 @@
             });
         });
 
-        // Edit leave
-        function editLeave(id) {
-            $.get('/LeaveApply/GetLeaveDetails', { id: id }, function(response) {
-                if (response.success) {
-                    var data = response.data;
+        // Update leave
+        $('#btnUpdate').click(function() {
+            if (!validateForm()) return;
 
-                    // Simple prompt for edit
-                    var newFromDate = prompt('From Date (YYYY-MM-DD):', data.FromDate);
-                    var newToDate = prompt('To Date (YYYY-MM-DD):', data.ToDate);
-                    var newReason = prompt('Reason:', data.Reason);
+            var formData = {
+                leaveId: currentLeaveId,
+                leaveTypeId: $('#LeaveTypeId').val(),
+                fromDate: $('#FromDate').val(),
+                toDate: $('#ToDate').val(),
+                reason: $('#Reason').val().trim()
+            };
 
-                    if (newFromDate && newToDate) {
-                        $.post('/LeaveApply/UpdateLeave', {
-                            leaveId: id,
-                            leaveTypeId: data.LeaveTypeId,
-                            fromDate: newFromDate,
-                            toDate: newToDate,
-                            reason: newReason
-                        }, function(response) {
-                            showMessage(response.success ? 'success' : 'danger', response.message);
-                            if (response.success) {
-                                setTimeout(function() {
-                                    location.reload();
-                                }, 1000);
-                            }
-                        });
+            showMessage('info', 'Updating leave...');
+
+            $.ajax({
+                url: '/LeaveApply/UpdateLeave',
+                type: 'POST',
+                data: formData,
+                success: function(response) {
+                    if (response.success) {
+                        showMessage('success', response.message);
+                        switchToNewMode();
+                        setTimeout(function() {
+                            location.reload();
+                        }, 1500);
+                    } else {
+                        showMessage('danger', response.message);
                     }
-                } else {
-                    showMessage('danger', response.message);
+                },
+                error: function() {
+                    showMessage('danger', 'Error updating leave');
+                }
+            });
+        });
+
+        // Delete leave
+        function deleteLeave(id) {
+            if (!confirm('Are you sure you want to delete this leave?')) return;
+
+            $.post('/LeaveApply/DeleteLeave', { id: id }, function(response) {
+                showMessage(response.success ? 'success' : 'danger', response.message);
+                if (response.success) {
+                    $('#row-' + id).fadeOut(500, function() {
+                        $(this).remove();
+
+                        // If no rows left, show empty message
+                        if ($('#leaveTableBody tr').length === 0) {
+                            $('#leaveTableBody').html(`<tr>
+                                <td colspan="${@columnCount}" class="text-center text-muted py-4">
+                                    <i class="fas fa-inbox fa-2x mb-3"></i>
+                                    <p>No leave applications found</p>
+                                </td>
+                            </tr>`);
+                        }
+                    });
                 }
             });
         }
 
-        // Delete leave
-        function deleteLeave(id) {
-            if (confirm('Are you sure you want to delete this leave?')) {
-                $.post('/LeaveApply/DeleteLeave', { id: id }, function(response) {
-                    showMessage(response.success ? 'success' : 'danger', response.message);
-                    if (response.success) {
-                        $('#row-' + id).remove();
-                    }
-                });
-            }
-        }
-
-        // Approve leave
+        // Admin functions
         function approveLeave(id) {
-            if (confirm('Approve this leave?')) {
-                $.post('/LeaveApply/ApproveLeave', { id: id }, function(response) {
-                    showMessage(response.success ? 'success' : 'danger', response.message);
-                    if (response.success) {
-                        setTimeout(function() {
-                            location.reload();
-                        }, 1000);
-                    }
-                });
-            }
+            if (!confirm('Approve this leave?')) return;
+
+            $.post('/LeaveApply/ApproveLeave', { id: id }, function(response) {
+                showMessage(response.success ? 'success' : 'danger', response.message);
+                if (response.success) {
+                    setTimeout(function() {
+                        location.reload();
+                    }, 1000);
+                }
+            });
         }
 
-        // Reject leave
         function rejectLeave(id) {
-            if (confirm('Reject this leave?')) {
-                $.post('/LeaveApply/RejectLeave', { id: id }, function(response) {
-                    showMessage(response.success ? 'success' : 'danger', response.message);
-                    if (response.success) {
-                        setTimeout(function() {
-                            location.reload();
-                        }, 1000);
-                    }
-                });
-            }
+            if (!confirm('Reject this leave?')) return;
+
+            $.post('/LeaveApply/RejectLeave', { id: id }, function(response) {
+                showMessage(response.success ? 'success' : 'danger', response.message);
+                if (response.success) {
+                    setTimeout(function() {
+                        location.reload();
+                    }, 1000);
+                }
+            });
         }
 
         // View details
@@ -366,16 +601,25 @@
                     var details = `
                         <div class="p-3">
                             <h6>Leave Details</h6>
-                            <p><strong>From:</strong> ${data.FromDate}</p>
-                            <p><strong>To:</strong> ${data.ToDate}</p>
-                            <p><strong>Total Days:</strong> ${data.TotalDays}</p>
-                            <p><strong>Status:</strong> ${data.Status}</p>
-                            <p><strong>Reason:</strong> ${data.Reason || 'None'}</p>
+                            <div class="row">
+                                <div class="col-md-6">
+                                    <p><strong>Leave ID:</strong> ${data.LeaveId}</p>
+                                    <p><strong>From Date:</strong> ${data.FromDate}</p>
+                                    <p><strong>To Date:</strong> ${data.ToDate}</p>
+                                    <p><strong>Total Days:</strong> ${data.TotalDays || 'N/A'}</p>
+                                </div>
+                                <div class="col-md-6">
+                                    <p><strong>Status:</strong> ${data.Status}</p>
+                                    <p><strong>Leave Type ID:</strong> ${data.LeaveTypeId}</p>
+                                    <p><strong>Reason:</strong></p>
+                                    <p>${data.Reason || 'No reason provided'}</p>
+                                </div>
+                            </div>
                         </div>
                     `;
 
-                    $('#modalBody').html(details);
-                    $('#leaveModal').modal('show');
+                    $('#viewModalBody').html(details);
+                    $('#viewModal').modal('show');
                 } else {
                     showMessage('danger', response.message);
                 }
@@ -394,8 +638,11 @@
             $('#FromDate, #ToDate').on('change', calculateTotalDays);
             calculateTotalDays();
 
-            // Simple table (no DataTables)
+            // Initialize table
             $('#leaveTable').addClass('table-bordered table-striped');
+
+            // Initialize form in new mode
+            switchToNewMode();
         });
     </script>
 }
