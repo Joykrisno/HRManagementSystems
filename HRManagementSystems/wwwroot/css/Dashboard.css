@@ -23,38 +23,6 @@ h6 {
     font-weight: 600;
 }
 
-/* ================= TASK ================= */
-.task-card {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    padding: 12px;
-    border-radius: 14px;
-}
-
-.task-icon {
-    width: 32px;
-    height: 32px;
-    border-radius: 8px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-}
-
-    .task-icon i {
-        font-size: 14px;
-    }
-
-.task-text {
-    font-size: 13px;
-    font-weight: 500;
-}
-
-.task-value {
-    font-size: 14px;
-    font-weight: 600;
-}
-
 /* ================= ATTENDANCE ================= */
 .attendance-card {
     padding: 10px 12px;
@@ -66,6 +34,7 @@ h6 {
     .attendance-card .badge {
         font-size: 12px;
         padding: 4px 6px;
+        margin-right: 6px;
     }
 
 /* ================= CALENDAR ================= */
@@ -99,32 +68,35 @@ h6 {
 }
 
 /* ================= TEXT ================= */
-.small, .text-muted {
+.small,
+.text-muted {
     font-size: 12px;
 }
 
-/* ================= RESPONSIVE ADJUSTMENTS ================= */
+/* ================= RESPONSIVE ================= */
 @media (max-width: 768px) {
+
     .calendar-grid {
-        grid-template-columns: repeat(4, 1fr);
+        grid-template-columns: repeat(7, 1fr);
+    }
+
+    .card {
+        padding: 14px !important;
     }
 }
 
 @media (max-width: 576px) {
-    .task-card, .attendance-card {
-        flex-direction: column;
-        align-items: flex-start;
-        gap: 6px;
-        font-size: 12px;
-    }
 
-    .task-icon {
-        width: 28px;
-        height: 28px;
+    .attendance-card {
+        font-size: 12px;
     }
 
     .btn {
         font-size: 12px;
         padding: 5px 8px;
+    }
+
+    h4 {
+        font-size: 16px;
     }
 }
