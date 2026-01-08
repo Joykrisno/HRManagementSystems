@@ -23,15 +23,16 @@
     <link href="~/lib/datatables-bs5/datatables.bootstrap5.css" rel="stylesheet" />
     <link href="~/lib/datatables-bs5/datatables.bootstrap5.min.css" rel="stylesheet" />
 
-
     <link href="~/lib/bootstrap-icons/font/bootstrap-icons.css" rel="stylesheet" />
     <link href="~/lib/bootstrap-icons/font/bootstrap-icons.min.css" rel="stylesheet" />
-
 
     <!-- Custom Styles -->
     <link href="~/css/style.css" rel="stylesheet" />
     <link href="~/css/layout.css" rel="stylesheet" />
 </head>
+@{
+        var role = Context.Session.GetString("UserRole");
+}
 
 <body>
     <div class="container-fluid p-0 d-flex">
@@ -47,9 +48,8 @@
                 <a asp-controller="Home" asp-action="Index" class="nav-link">
                     <i class="fas fa-home"></i> Dashboard
                 </a>
-              
 
-                <!-- EMPLOYEE MENU (for all users for now) -->
+                <!-- EMPLOYEE MENU (All Roles) -->
                 <a class="nav-link" data-bs-toggle="collapse" href="#employeeMenu">
                     <i class="fas fa-user-clock"></i> My Attendance & Leave
                     <i class="fas fa-chevron-down float-end"></i>
@@ -62,37 +62,38 @@
                     <a asp-controller="Holiday" asp-action="Index" class="nav-link">Holiday Calendar</a>
                 </div>
 
-                <!-- ADMIN MENU (for all users for now) -->
-                <a class="nav-link" data-bs-toggle="collapse" href="#adminMenu">
-                    <i class="fas fa-users-cog"></i> Admin Management
-                    <i class="fas fa-chevron-down float-end"></i>
-                </a>
-                <div class="collapse" id="adminMenu">
-                    <a asp-controller="Employee" asp-action="Index" class="nav-link">Employee Management</a>
-                    <a asp-controller="User" asp-action="Index" class="nav-link">User Management</a>
-                    <a asp-controller="Attendance" asp-action="Manage" class="nav-link">Attendance Management</a>
-                    <a asp-controller="Leave" asp-action="Manage" class="nav-link">Leave Management</a>
-                    <a asp-controller="Leave" asp-action="Approval" class="nav-link">Leave Approval</a>
-                    <a asp-controller="LeaveType" asp-action="Index" class="nav-link">Leave Types</a>
-                    <a asp-controller="LeaveBalance" asp-action="Setup" class="nav-link">Leave Balance Setup</a>
-                    <a asp-controller="Device" asp-action="Index" class="nav-link">Device Management</a>
-
-                    <!-- REPORTS SUBMENU -->
-                    <a class="nav-link" data-bs-toggle="collapse" href="#reportMenu">
-                        <i class="fas fa-chart-bar"></i> Reports
+                <!-- ADMIN MENU (Only Admin) -->
+                @if (role == "Admin")
+                {
+                    <a class="nav-link" data-bs-toggle="collapse" href="#adminMenu">
+                        <i class="fas fa-users-cog"></i> Admin Management
                         <i class="fas fa-chevron-down float-end"></i>
                     </a>
-                    <div class="collapse" id="reportMenu">
-                        <a asp-controller="Report" asp-action="Attendance" class="nav-link">Attendance Report</a>
-                        <a asp-controller="Report" asp-action="Leave" class="nav-link">Leave Report</a>
-                        <a asp-controller="Report" asp-action="EmployeeLeaveSummary" class="nav-link">Employee Leave Summary</a>
-                        <a asp-controller="Report" asp-action="MonthlyAttendance" class="nav-link">Monthly Attendance Summary</a>
+                    <div class="collapse" id="adminMenu">
+                        <a asp-controller="Employee" asp-action="Index" class="nav-link">Employee Management</a>
+                        <a asp-controller="User" asp-action="Index" class="nav-link">User Management</a>
+                        <a asp-controller="Attendance" asp-action="Manage" class="nav-link">Attendance Management</a>
+                        <a asp-controller="Leave" asp-action="Manage" class="nav-link">Leave Management</a>
+                        <a asp-controller="Leave" asp-action="Approval" class="nav-link">Leave Approval</a>
+                        <a asp-controller="LeaveType" asp-action="Index" class="nav-link">Leave Types</a>
+                        <a asp-controller="LeaveBalance" asp-action="Setup" class="nav-link">Leave Balance Setup</a>
+                        <a asp-controller="Device" asp-action="Index" class="nav-link">Device Management</a>
+
+                        <!-- REPORTS SUBMENU -->
+                        <a class="nav-link" data-bs-toggle="collapse" href="#reportMenu">
+                            <i class="fas fa-chart-bar"></i> Reports
+                            <i class="fas fa-chevron-down float-end"></i>
+                        </a>
+                        <div class="collapse" id="reportMenu">
+                            <a asp-controller="Report" asp-action="Attendance" class="nav-link">Attendance Report</a>
+                            <a asp-controller="Report" asp-action="Leave" class="nav-link">Leave Report</a>
+                            <a asp-controller="Report" asp-action="EmployeeLeaveSummary" class="nav-link">Employee Leave Summary</a>
+                            <a asp-controller="Report" asp-action="MonthlyAttendance" class="nav-link">Monthly Attendance Summary</a>
+                        </div>
                     </div>
-                </div>
+                }
             </nav>
         </div>
-
-
 
         <!-- Content -->
         <div class="content">
@@ -127,9 +128,11 @@
                             <li><a class="dropdown-item" asp-controller="Account" asp-action="Profile">Profile</a></li>
                             <li><hr class="dropdown-divider" /></li>
                             <li><a class="dropdown-item text-danger" asp-controller="Account" asp-action="Logout">Logout</a></li>
-                            <li><a asp-controller="Account" asp-action="ChangePassword" class="nav-link">
-                                    <i class="fas fa-key"></i> Change Password</a></li>
-                            
+                            <li>
+                                <a asp-controller="Account" asp-action="ChangePassword" class="nav-link">
+                                    <i class="fas fa-key"></i> Change Password
+                                </a>
+                            </li>
                         </ul>
                     </div>
 
@@ -150,7 +153,6 @@
     <script src="~/lib/datatables/jquery.dataTables.min.js"></script>
     <script src="~/lib/datatables-bs5/datatables.bootstrap5.js"></script>
     <script src="~/lib/datatables-bs5/datatables.bootstrap5.min.js"></script>
-
 
     <script>
         $("#toggleSidebar").click(function () {

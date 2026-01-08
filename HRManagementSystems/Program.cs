@@ -1,34 +1,41 @@
+using HRManagementSystems.LeaveManagementDBContext;
+using HRManagementSystems.Service.Accounts;
+using HRManagementSystems.Service.EmployeeService;
+using HRManagementSystems.Service.LeaveApply;
+using Microsoft.EntityFrameworkCore;
+
 namespace HRManagementSystems
 {
-    using HRManagementSystems.LeaveManagementDBContext;
-    using HRManagementSystems.Service.EmployeeService;
-    using HRManagementSystems.Service.LeaveApply;
-    using Microsoft.EntityFrameworkCore;
-
-
     public class Program
     {
         public static void Main(string[] args)
         {
             var builder = WebApplication.CreateBuilder(args);
 
-            // Add services to the container.
+            // ===== Add services to the container =====
             builder.Services.AddControllersWithViews();
 
             // ===== Add DbContext =====
             builder.Services.AddDbContext<DatabaseConnection>(options =>
                 options.UseSqlServer(builder.Configuration.GetConnectionString("DefaultConnection")));
 
-            // ===== Add LeaveApply Service =====
+            // ===== Add Session =====
+            builder.Services.AddDistributedMemoryCache(); // Required for session
+            builder.Services.AddSession(options =>
+            {
+                options.IdleTimeout = TimeSpan.FromMinutes(30); // session timeout
+                options.Cookie.HttpOnly = true;
+                options.Cookie.IsEssential = true;
+            });
+
+            // ===== Add Services (Dependency Injection) =====
             builder.Services.AddScoped<ILeaveApply, LeaveApply>();
             builder.Services.AddScoped<IEmployeeService, EmployeeService>();
-      
-            builder.Services.AddScoped<DatabaseConnection>();
-
+            builder.Services.AddScoped<IAccountService, AccountService>();
 
             var app = builder.Build();
 
-            // Configure the HTTP request pipeline.
+            // ===== Configure HTTP request pipeline =====
             if (!app.Environment.IsDevelopment())
             {
                 app.UseExceptionHandler("/Home/Error");
@@ -40,11 +47,14 @@ namespace HRManagementSystems
 
             app.UseRouting();
 
+            // ===== Add Session Middleware =====
+            app.UseSession(); // ?? MUST before UseAuthorization
+
             app.UseAuthorization();
 
             app.MapControllerRoute(
                 name: "default",
-                pattern: "{controller=Home}/{action=Index}/{id?}");
+                pattern: "{controller=Account}/{action=Index}/{id?}");
 
             app.Run();
         }
