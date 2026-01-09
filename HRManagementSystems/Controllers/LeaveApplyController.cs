@@ -115,15 +115,7 @@ namespace HRManagementSystems.Controllers
                 {
                     success = true,
                     data = new
-                    {
-                        leave.LeaveId,
-                        leave.EmployeeId,
-                        leave.LeaveTypeId,
-                        FromDate = leave.FromDate.ToString("yyyy-MM-dd"),
-                        ToDate = leave.ToDate.ToString("yyyy-MM-dd"),
-                        leave.TotalDays,
-                        leave.Reason,
-                        leave.Status
+                    {leave.LeaveId,leave.EmployeeId,leave.LeaveTypeId,FromDate = leave.FromDate.ToString("yyyy-MM-dd"),ToDate = leave.ToDate.ToString("yyyy-MM-dd"),leave.TotalDays,leave.Reason,leave.Status
                     }
                 });
             }
@@ -135,12 +127,7 @@ namespace HRManagementSystems.Controllers
 
         // POST: Update Leave
         [HttpPost]
-        public async Task<IActionResult> UpdateLeave(
-            int leaveId,
-            int leaveTypeId,
-            DateTime fromDate,
-            DateTime toDate,
-            string reason)
+        public async Task<IActionResult> UpdateLeave(int leaveId,int leaveTypeId,DateTime fromDate, DateTime toDate,string reason)
         {
             try
             {

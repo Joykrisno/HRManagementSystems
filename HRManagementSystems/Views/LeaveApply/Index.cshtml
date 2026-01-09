@@ -399,42 +399,50 @@
         }
 
         // Switch to edit mode
-        function switchToEditMode(leaveId, data) {
+                function switchToEditMode(leaveId, data) {
+
             isEditMode = true;
             currentLeaveId = leaveId;
 
-            // Update form title
+            // 🔹 Title change
             $('#formTitle').html('<i class="fas fa-edit me-2"></i>Edit Leave');
 
-            // Fill form with data
+            // 🔹 Hidden LeaveId
             $('#LeaveId').val(leaveId);
-            $('#LeaveTypeId').val(data.LeaveTypeId);
-            $('#FromDate').val(data.FromDate);
-            $('#ToDate').val(data.ToDate);
-            $('#Reason').val(data.Reason);
 
-            // Show additional fields
+            // 🔹 Bind dropdown
+            $('#LeaveTypeId').val(data.leaveTypeId);
+
+            // 🔹 FIX date format for input[type=date]
+            $('#FromDate').val(data.fromDate.split('T')[0]);
+            $('#ToDate').val(data.toDate.split('T')[0]);
+
+            // 🔹 Reason
+            $('#Reason').val(data.reason);
+
+            // 🔹 Show status + id
             $('#LeaveIdDisplay').val(leaveId).show();
-            $('#CurrentStatus').val(data.Status).show();
+            $('#CurrentStatus').val(data.status).show();
             $('#LeaveIdDisplay').prev('label').show();
             $('#CurrentStatus').prev('label').show();
 
-            // Calculate total days
+            // 🔹 Calculate days
             calculateTotalDays();
 
-            // Switch buttons
+            // 🔹 Button switch
             $('#btnSubmit').hide();
             $('#btnUpdate').show();
             $('#btnCancelEdit').show();
 
-            // Expand accordion
+            // 🔹 Open accordion
             $('#collapseLeaveForm').collapse('show');
 
-            // Scroll to form
+            // 🔹 Scroll to form
             $('html, body').animate({
                 scrollTop: $('#leaveAccordion').offset().top - 20
-            }, 500);
+            }, 400);
         }
+
 
         // Switch to new mode
         function switchToNewMode() {
@@ -482,14 +490,17 @@
 
         // Edit leave
         function editLeave(id) {
-            $.get('/LeaveApply/GetLeaveDetails', { id: id }, function(response) {
-                if (response.success) {
-                    switchToEditMode(id, response.data);
-                } else {
+            $.get('/LeaveApply/GetLeaveDetails', { id: id }, function (response) {
+
+                if (!response.success) {
                     showMessage('danger', response.message);
+                    return;
                 }
+
+                switchToEditMode(id, response.data);
             });
         }
+
 
         // Cancel edit
         $('#btnCancelEdit').click(function() {
@@ -547,7 +558,8 @@
         });
 
         // Update leave
-        $('#btnUpdate').click(function() {
+            $('#btnUpdate').click(function () {
+
             if (!validateForm()) return;
 
             var formData = {
@@ -564,22 +576,24 @@
                 url: '/LeaveApply/UpdateLeave',
                 type: 'POST',
                 data: formData,
-                success: function(response) {
-                    if (response.success) {
-                        showMessage('success', response.message);
-                        switchToNewMode();
-                        setTimeout(function() {
-                            location.reload();
-                        }, 1500);
-                    } else {
+                success: function (response) {
+
+                    if (!response.success) {
                         showMessage('danger', response.message);
+                        return;
                     }
+
+                    showMessage('success', response.message);
+                    switchToNewMode();
+
+                    setTimeout(() => location.reload(), 1200);
                 },
-                error: function() {
+                error: function () {
                     showMessage('danger', 'Error updating leave');
                 }
             });
         });
+
 
         // Delete leave
         function deleteLeave(id) {
