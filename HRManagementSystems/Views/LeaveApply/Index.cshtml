@@ -251,19 +251,58 @@
 </div>
 
 <!-- View Details Modal -->
-<div class="modal fade" id="viewModal" tabindex="-1">
-    <div class="modal-dialog modal-lg">
+<div class="modal fade"
+     id="viewModal"
+     tabindex="-1"
+     data-bs-backdrop="static"
+     data-bs-keyboard="false">
+
+    <div class="modal-dialog modal-lg modal-dialog-centered">
         <div class="modal-content">
             <div class="modal-header">
                 <h5 class="modal-title">Leave Details</h5>
                 <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
             </div>
-            <div class="modal-body" id="viewModalBody">
-                <!-- Content will be loaded via AJAX -->
+
+            <div class="modal-body p-0">
+                <table class="table table-bordered table-striped mb-0">
+                    <tbody>
+                        <tr>
+                            <th style="width:30%">Leave ID</th>
+                            <td id="vd-leaveId"></td>
+                        </tr>
+                        <tr>
+                            <th>Leave Type</th>
+                            <td id="vd-leaveType"></td>
+                        </tr>
+                        <tr>
+                            <th>From Date</th>
+                            <td id="vd-fromDate"></td>
+                        </tr>
+                        <tr>
+                            <th>To Date</th>
+                            <td id="vd-toDate"></td>
+                        </tr>
+                        <tr>
+                            <th>Total Days</th>
+                            <td id="vd-totalDays"></td>
+                        </tr>
+                        <tr>
+                            <th>Status</th>
+                            <td id="vd-status"></td>
+                        </tr>
+                        <tr>
+                            <th>Reason</th>
+                            <td id="vd-reason"></td>
+                        </tr>
+                    </tbody>
+                </table>
             </div>
+
         </div>
     </div>
 </div>
+
 
 @section Scripts {
     <script>
@@ -594,37 +633,50 @@
         }
 
         // View details
-        function viewLeaveDetails(id) {
-            $.get('/LeaveApply/GetLeaveDetails', { id: id }, function(response) {
-                if (response.success) {
-                    var data = response.data;
-                    var details = `
-                        <div class="p-3">
-                            <h6>Leave Details</h6>
-                            <div class="row">
-                                <div class="col-md-6">
-                                    <p><strong>Leave ID:</strong> ${data.LeaveId}</p>
-                                    <p><strong>From Date:</strong> ${data.FromDate}</p>
-                                    <p><strong>To Date:</strong> ${data.ToDate}</p>
-                                    <p><strong>Total Days:</strong> ${data.TotalDays || 'N/A'}</p>
-                                </div>
-                                <div class="col-md-6">
-                                    <p><strong>Status:</strong> ${data.Status}</p>
-                                    <p><strong>Leave Type ID:</strong> ${data.LeaveTypeId}</p>
-                                    <p><strong>Reason:</strong></p>
-                                    <p>${data.Reason || 'No reason provided'}</p>
-                                </div>
-                            </div>
-                        </div>
-                    `;
+        let viewModal;
 
-                    $('#viewModalBody').html(details);
-                    $('#viewModal').modal('show');
-                } else {
+        $(document).ready(function () {
+            viewModal = new bootstrap.Modal(
+                document.getElementById('viewModal')
+            );
+        });
+
+        function viewLeaveDetails(id) {
+            $.get('/LeaveApply/GetLeaveDetails', { id: id }, function (response) {
+
+                if (!response.success) {
                     showMessage('danger', response.message);
+                    return;
                 }
+
+                const d = response.data;
+
+                $('#vd-leaveId').text(d.leaveId);
+                $('#vd-leaveType').text(d.leaveTypeId);   // চাইলে name বসাতে পারবেন
+                $('#vd-fromDate').text(d.fromDate);
+                $('#vd-toDate').text(d.toDate);
+                $('#vd-totalDays').text(d.totalDays);
+
+                $('#vd-status').html(`
+                    <span class="badge rounded-pill
+                        ${d.status === 'Approved' ? 'bg-success' :
+                          d.status === 'Rejected' ? 'bg-danger' :
+                          'bg-warning'}">
+                        ${d.status}
+                    </span>
+                `);
+
+                $('#vd-reason').text(d.reason ?? '-');
+
+                viewModal.show();
+            })
+            .fail(function () {
+                showMessage('danger', 'Ajax failed');
             });
         }
+
+
+
 
         // Initialize
         $(document).ready(function() {
