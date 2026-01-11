@@ -10,243 +10,228 @@
     var columnCount = isAdmin ? 9 : 8;
 }
 
-<div class="container-fluid px-3 px-lg-4 py-3">
-    <!-- Page Header -->
-    <div class="row mb-4">
-        <div class="col-12">
-            <h4 class="fw-bold text-primary">
-                <i class="fas fa-calendar-check me-2"></i>Leave Management
-            </h4>
-            <p class="text-muted">@(isAdmin ? "Manage all leave applications" : "Apply and track your leaves")</p>
-        </div>
-    </div>
+<div class="accordion" id="leaveAccordion">
 
-    <!-- Success/Error Messages -->
-    <div id="alertContainer"></div>
+    <div class="accordion-item">
+        <h2 class="accordion-header" id="headingOne">
 
-    <!-- Leave Form Accordion (Always visible for Employees) -->
-    @if (!isAdmin)
-    {
-        <div class="accordion mb-4" id="leaveAccordion">
-            <div class="accordion-item">
-                <h2 class="accordion-header">
-                    <button class="accordion-button" type="button" data-bs-toggle="collapse"
-                            data-bs-target="#collapseLeaveForm">
-                        <i class="fas fa-plus-circle me-2"></i>
-                        <span id="formTitle">Apply New Leave</span>
-                    </button>
-                </h2>
-                <div id="collapseLeaveForm" class="accordion-collapse collapse show">
-                    <div class="accordion-body">
-                        <form id="leaveForm" class="p-3 border rounded bg-light">
-                            @Html.AntiForgeryToken()
-                            <input type="hidden" id="EmployeeId" value="@employeeId" />
-                            <input type="hidden" id="LeaveId" value="0" /> <!-- For edit mode -->
+            <div class="d-flex justify-content-end">
+                <button class="accordion-button collapsed w-auto"
+                        type="button"
+                        data-bs-toggle="collapse"
+                        data-bs-target="#collapseOne">
+                     New Leave Apply
+                </button>
+            </div>
 
-                            <div class="row g-3">
-                                <!-- Leave Type -->
-                                <div class="col-md-6">
-                                    <label class="form-label fw-bold">Leave Type *</label>
-                                    <select id="LeaveTypeId" class="form-select" required>
-                                        <option value="">-- Select Leave Type --</option>
-                                        @if (leaveTypes != null)
-                                        {
-                                            foreach (var type in leaveTypes)
-                                            {
-                                                <option value="@type.LeaveTypeId">@type.LeaveName</option>
-                                            }
-                                        }
-                                    </select>
-                                </div>
+        </h2>
 
-                                <!-- Date Range -->
-                                <div class="col-md-6">
-                                    <label class="form-label fw-bold">Date Range *</label>
-                                    <div class="input-group">
-                                        <input type="date" id="FromDate" class="form-control" required />
-                                        <span class="input-group-text">to</span>
-                                        <input type="date" id="ToDate" class="form-control" required />
-                                    </div>
-                                </div>
+        <div id="collapseOne" class="accordion-collapse collapse">
+            <div class="accordion-body">
 
-                                <!-- Total Days -->
-                                <div class="col-md-4">
-                                    <label class="form-label fw-bold">Total Days</label>
-                                    <input type="text" id="TotalDays" class="form-control" readonly value="0" />
-                                </div>
+                <form id="leaveForm" class="p-3 border rounded bg-light">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" id="EmployeeId" value="@employeeId" />
+                    <input type="hidden" id="LeaveId" value="0" /> <!-- For edit mode -->
 
-                                <!-- Current Status (Visible in Edit Mode) -->
-                                <div class="col-md-4">
-                                    <label class="form-label fw-bold">Status</label>
-                                    <input type="text" id="CurrentStatus" class="form-control" readonly
-                                           style="display: none;" />
-                                </div>
+                    <div class="row g-3">
+                        <!-- Leave Type -->
+                        <div class="col-md-6">
+                            <label class="form-label fw-bold">Leave Type *</label>
+                            <select id="LeaveTypeId" class="form-select" required>
+                                <option value="">-- Select Leave Type --</option>
+                                @if (leaveTypes != null)
+                                {
+                                    foreach (var type in leaveTypes)
+                                    {
+                                        <option value="@type.LeaveTypeId">@type.LeaveName</option>
+                                    }
+                                }
+                            </select>
+                        </div>
 
-                                <!-- Leave ID (Visible in Edit Mode) -->
-                                <div class="col-md-4">
-                                    <label class="form-label fw-bold">Leave ID</label>
-                                    <input type="text" id="LeaveIdDisplay" class="form-control" readonly
-                                           style="display: none;" />
-                                </div>
-
-                                <!-- Reason -->
-                                <div class="col-12">
-                                    <label class="form-label fw-bold">Reason *</label>
-                                    <textarea id="Reason" class="form-control" rows="3"
-                                          placeholder="Enter reason for leave..." required></textarea>
-                                </div>
-
-                                <!-- Validation Errors -->
-                                <div class="col-12">
-                                    <div id="validationErrors" class="alert alert-danger d-none"></div>
-                                </div>
-
-                                <!-- Action Buttons -->
-                                <div class="col-12">
-                                    <div class="d-flex gap-2">
-                                        <!-- Submit/Update Button -->
-                                        <button type="submit" id="btnSubmit" class="btn btn-primary">
-                                            <i class="fas fa-paper-plane me-2"></i>Submit
-                                        </button>
-
-                                        <!-- Update Button (Visible in Edit Mode) -->
-                                        <button type="button" id="btnUpdate" class="btn btn-warning"
-                                                style="display: none;">
-                                            <i class="fas fa-save me-2"></i>Update Leave
-                                        </button>
-
-                                        <!-- Cancel Edit Button (Visible in Edit Mode) -->
-                                        <button type="button" id="btnCancelEdit" class="btn btn-outline-secondary"
-                                                style="display: none;">
-                                            <i class="fas fa-times me-2"></i>Cancel Edit
-                                        </button>
-
-                                        <!-- Reset Button -->
-                                        <button type="reset" id="btnReset" class="btn btn-outline-secondary">
-                                            <i class="fas fa-redo me-2"></i>Reset
-                                        </button>
-                                    </div>
-                                </div>
+                        <!-- Date Range -->
+                        <div class="col-md-6">
+                            <label class="form-label fw-bold">Date Range *</label>
+                            <div class="input-group">
+                                <input type="date" id="FromDate" class="form-control" required />
+                                <span class="input-group-text">to</span>
+                                <input type="date" id="ToDate" class="form-control" required />
                             </div>
-                        </form>
+                        </div>
+
+                        <!-- Total Days -->
+                        <div class="col-md-4">
+                            <label class="form-label fw-bold">Total Days</label>
+                            <input type="text" id="TotalDays" class="form-control" readonly value="0" />
+                        </div>
+
+                        <!-- Current Status (Visible in Edit Mode) -->
+                        <div class="col-md-4">
+                            <label class="form-label fw-bold">Status</label>
+                            <input type="text" id="CurrentStatus" class="form-control" readonly
+                                   style="display: none;" />
+                        </div>
+
+                        <!-- Leave ID (Visible in Edit Mode) -->
+                        <div class="col-md-4">
+                            <label class="form-label fw-bold">Leave ID</label>
+                            <input type="text" id="LeaveIdDisplay" class="form-control" readonly
+                                   style="display: none;" />
+                        </div>
+
+                        <!-- Reason -->
+                        <div class="col-12">
+                            <label class="form-label fw-bold">Reason *</label>
+                            <textarea id="Reason" class="form-control" rows="3"
+                                      placeholder="Enter reason for leave..." required></textarea>
+                        </div>
+
+                        <!-- Validation Errors -->
+                        <div class="col-12">
+                            <div id="validationErrors" class="alert alert-danger d-none"></div>
+                        </div>
+
+                        <!-- Action Buttons -->
+                        <div class="col-12">
+                            <div class="d-flex justify-content-end gap-2">
+                                <!-- Submit/Update Button -->
+                                <button type="submit" id="btnSubmit" class="btn btn-primary">
+                                    </i>Submit
+                                </button>
+
+                                <!-- Update Button (Visible in Edit Mode) -->
+                                <button type="button" id="btnUpdate" class="btn btn-warning"
+                                        style="display: none;">
+                                    <i class="fas fa-save me-2"></i>Update Leave
+                                </button>
+
+                                <!-- Cancel Edit Button (Visible in Edit Mode) -->
+                                <button type="button" id="btnCancelEdit" class="btn btn-outline-secondary"
+                                        style="display: none;">
+                                    <i class="fas fa-times me-2"></i>Cancel Edit
+                                </button>
+
+                                <!-- Reset Button -->
+                                <button type="reset" id="btnReset" class="btn btn-outline-secondary">
+                                    <i class="fas fa-redo me-2"></i>Reset
+                                </button>
+                            </div>
+                        </div>
                     </div>
-                </div>
+                </form>
+
+
             </div>
         </div>
-    }
 
-    <!-- Leaves Table -->
-    <div class="card">
-        <div class="card-header bg-primary text-white d-flex justify-content-between align-items-center">
-            <h6 class="mb-0">
-                <i class="fas fa-list me-2"></i>
-                @(isAdmin ? "All Leave Applications" : "My Leave Applications")
-            </h6>
-            @if (!isAdmin)
-            {
-                <button class="btn btn-light btn-sm" onclick="showNewForm()">
-                    <i class="fas fa-plus me-1"></i>New Leave
-                </button>
-            }
-        </div>
-        <div class="card-body">
-            <div class="table-responsive">
-                <table id="leaveTable" class="table table-bordered table-striped">
-                    <thead class="table-dark">
-                        <tr>
-                            @if (isAdmin)
-                            {
-                                <th>Employee</th>
-                            }
-                            <th>Leave Type</th>
-                            <th>From Date</th>
-                            <th>To Date</th>
-                            <th>Total Days</th>
-                            <th>Reason</th>
-                            <th>Status</th>
-                            <th>Applied Date</th>
-                            <th>Actions</th>
-                        </tr>
-                    </thead>
-                    <tbody id="leaveTableBody">
-                        @if (Model != null && Model.Any())
+    </div>
+
+</div>
+
+
+
+
+
+<div class="card mt-3">
+    <div class="card-body">
+        <div class="table-responsive">
+            <table id="leaveTable" class="table table-bordered table-striped">
+                <thead class="table-white">
+                    <tr>
+                        @if (isAdmin)
                         {
-                            foreach (var leave in Model)
-                            {
-                                <tr id="row-@leave.LeaveId">
-                                    @if (isAdmin)
-                                    {
-                                        <td>@leave.Employee?.FullName</td>
-                                    }
-                                    <td>@leave.LeaveType?.LeaveName</td>
-                                    <td>@leave.FromDate.ToString("dd MMM yyyy")</td>
-                                    <td>@leave.ToDate.ToString("dd MMM yyyy")</td>
-                                    <td class="text-center">
-                                        <span class="badge bg-primary rounded-pill">@leave.TotalDays</span>
-                                    </td>
-                                    <td>@(string.IsNullOrEmpty(leave.Reason) ? "-" : leave.Reason)</td>
-                                    <td>
-                                        @{
-                                            var badgeClass = "bg-secondary";
-                                            if (leave.Status == "Pending") badgeClass = "bg-warning";
-                                            else if (leave.Status == "Approved") badgeClass = "bg-success";
-                                            else if (leave.Status == "Rejected") badgeClass = "bg-danger";
-                                        }
-                                        <span class="badge @badgeClass">@leave.Status</span>
-                                    </td>
-                                    <td>@leave.AppliedDate.ToString("dd MMM yyyy hh:mm tt")</td>
-                                    <td>
-                                        <div class="btn-group btn-group-sm">
-                                            @if (isAdmin)
-                                            {
-                                                @if (leave.Status == "Pending")
-                                                {
-                                                    <button onclick="approveLeave(@leave.LeaveId)"
-                                                            class="btn btn-outline-success btn-sm" title="Approve">
-                                                        <i class="fas fa-check"></i>
-                                                    </button>
-                                                    <button onclick="rejectLeave(@leave.LeaveId)"
-                                                            class="btn btn-outline-danger btn-sm" title="Reject">
-                                                        <i class="fas fa-times"></i>
-                                                    </button>
-                                                }
-                                            }
-                                            else
-                                            {
-                                                @if (leave.Status == "Pending")
-                                                {
-                                                    <button onclick="editLeave(@leave.LeaveId)"
-                                                            class="btn btn-outline-primary btn-sm" title="Edit">
-                                                        <i class="fas fa-edit"></i>
-                                                    </button>
-                                                    <button onclick="deleteLeave(@leave.LeaveId)"
-                                                            class="btn btn-outline-danger btn-sm" title="Delete">
-                                                        <i class="fas fa-trash"></i>
-                                                    </button>
-                                                }
-                                            }
-                                            <button onclick="viewLeaveDetails(@leave.LeaveId)"
-                                                    class="btn btn-outline-info btn-sm" title="View">
-                                                <i class="fas fa-eye"></i>
-                                            </button>
-                                        </div>
-                                    </td>
-                                </tr>
-                            }
+                            <th>Employee</th>
                         }
-                        else
+                        <th>Leave Type</th>
+                        <th>From Date</th>
+                        <th>To Date</th>
+                        <th>Total Days</th>
+                        <th>Reason</th>
+                        <th>Status</th>
+                        <th>Applied Date</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody id="leaveTableBody">
+                    @if (Model != null && Model.Any())
+                    {
+                        foreach (var leave in Model)
                         {
-                            <tr>
-                                <td colspan="@columnCount" class="text-center text-muted py-4">
-                                    <i class="fas fa-inbox fa-2x mb-3"></i>
-                                    <p>No leave applications found</p>
+                            <tr id="row-@leave.LeaveId">
+                                @if (isAdmin)
+                                {
+                                    <td>@leave.Employee?.FullName</td>
+                                }
+                                <td>@leave.LeaveType?.LeaveName</td>
+                                <td>@leave.FromDate.ToString("dd MMM yyyy")</td>
+                                <td>@leave.ToDate.ToString("dd MMM yyyy")</td>
+                                <td class="text-center">
+                                    <span class="badge bg-primary rounded-pill">@leave.TotalDays</span>
+                                </td>
+                                <td>@(string.IsNullOrEmpty(leave.Reason) ? "-" : leave.Reason)</td>
+                                <td>
+                                    @{
+                                        var badgeClass = "bg-secondary";
+                                        if (leave.Status == "Pending") badgeClass = "bg-warning";
+                                        else if (leave.Status == "Approved") badgeClass = "bg-success";
+                                        else if (leave.Status == "Rejected") badgeClass = "bg-danger";
+                                    }
+                                    <span class="badge @badgeClass">@leave.Status</span>
+                                </td>
+                                <td>@leave.AppliedDate.ToString("dd MMM yyyy hh:mm tt")</td>
+                                <td>
+                                    <div class="btn-group btn-group-sm">
+                                        @if (isAdmin)
+                                        {
+                                            @if (leave.Status == "Pending")
+                                            {
+                                                <button onclick="approveLeave(@leave.LeaveId)"
+                                                        class="btn btn-outline-success btn-sm" title="Approve">
+                                                    <i class="fas fa-check"></i>
+                                                </button>
+                                                <button onclick="rejectLeave(@leave.LeaveId)"
+                                                        class="btn btn-outline-danger btn-sm" title="Reject">
+                                                    <i class="fas fa-times"></i>
+                                                </button>
+                                            }
+                                        }
+                                        else
+                                        {
+                                            @if (leave.Status == "Pending")
+                                            {
+                                                <button onclick="editLeave(@leave.LeaveId)"
+                                                        class="btn btn-outline-primary btn-sm" title="Edit">
+                                                    <i class="fas fa-edit"></i>
+                                                </button>
+                                                <button onclick="deleteLeave(@leave.LeaveId)"
+                                                        class="btn btn-outline-danger btn-sm" title="Delete">
+                                                    <i class="fas fa-trash"></i>
+                                                </button>
+                                            }
+                                        }
+                                        <button onclick="viewLeaveDetails(@leave.LeaveId)"
+                                                class="btn btn-outline-info btn-sm" title="View">
+                                            <i class="fas fa-eye"></i>
+                                        </button>
+                                    </div>
                                 </td>
                             </tr>
                         }
-                    </tbody>
-                </table>
-            </div>
+                    }
+                    else
+                    {
+                        <tr>
+                            <td colspan="@columnCount" class="text-center text-muted py-4">
+                                <i class="fas fa-inbox fa-2x mb-3"></i>
+                                <p>No leave applications found</p>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
         </div>
+
     </div>
 </div>
 

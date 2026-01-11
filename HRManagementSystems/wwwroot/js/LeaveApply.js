@@ -53,6 +53,12 @@ function showToast(type, message) {
     toastr[type](message);
 }
 
+// Reset button click -> reload page
+$('#btnReset').on('click', function () {
+    location.reload();
+});
+
+
 function calculateTotalDays() {
 
     const from = $('#FromDate').val();
@@ -71,7 +77,9 @@ function calculateTotalDays() {
         return;
     }
 
-    const days = Math.ceil((t - f) / (1000 * 60 * 60 * 24)) + 1;
+    const days =
+        Math.ceil((t - f) / (1000 * 60 * 60 * 24)) + 1;
+
     $('#TotalDays').val(days);
 }
 
@@ -92,6 +100,7 @@ function validateForm() {
         errors.push("To Date is required");
 
     const reason = $('#Reason').val().trim();
+
     if (!reason)
         errors.push("Reason is required");
     else if (reason.length < 10)
@@ -124,14 +133,22 @@ function switchToEditMode(id, data) {
     $('#ToDate').val(data.toDate.split('T')[0]);
     $('#Reason').val(data.reason);
 
-    $('#LeaveIdDisplay').val(id).show().prev('label').show();
-    $('#CurrentStatus').val(data.status).show().prev('label').show();
+    $('#LeaveIdDisplay')
+        .val(id)
+        .show()
+        .prev('label')
+        .show();
+
+    $('#CurrentStatus')
+        .val(data.status)
+        .show()
+        .prev('label')
+        .show();
 
     $('#btnSubmit').hide();
     $('#btnUpdate, #btnCancelEdit').show();
 
     calculateTotalDays();
-    $('#collapseLeaveForm').collapse('show');
 }
 
 function switchToNewMode() {
@@ -144,7 +161,9 @@ function switchToNewMode() {
     $('#LeaveId').val(0);
 
     $('#LeaveIdDisplay, #CurrentStatus')
-        .hide().prev('label').hide();
+        .hide()
+        .prev('label')
+        .hide();
 
     $('#btnSubmit').show();
     $('#btnUpdate, #btnCancelEdit').hide();
@@ -159,11 +178,18 @@ function editLeave(id) {
 
     $.get('/LeaveApply/GetLeaveDetails', { id })
         .done(res => {
+
             if (!res.success) {
                 showToast('error', res.message);
                 return;
             }
+
+            // Switch to edit mode & fill form
             switchToEditMode(id, res.data);
+
+            // Auto open accordion
+            let accordion = document.getElementById('collapseOne');
+            new bootstrap.Collapse(accordion, { toggle: true });
         });
 }
 
@@ -181,12 +207,14 @@ function deleteLeave(id) {
 
         $.post('/LeaveApply/DeleteLeave', { id })
             .done(res => {
+
                 if (!res.success) {
                     showToast('error', res.message);
                     return;
                 }
 
                 showToast('success', res.message);
+
                 $('#row-' + id).fadeOut(400, function () {
                     $(this).remove();
                 });
@@ -263,6 +291,7 @@ function approveLeave(id) {
 
         $.post('/LeaveApply/ApproveLeave', { id })
             .done(res => {
+
                 if (res.success === true || res.success === "true") {
                     toastr.success(res.message || "Leave approved");
                     setTimeout(() => location.reload(), 1000);
@@ -279,6 +308,7 @@ function rejectLeave(id) {
 
         $.post('/LeaveApply/RejectLeave', { id })
             .done(res => {
+
                 if (res.success === true || res.success === "true") {
                     toastr.success(res.message || "Leave rejected");
                     setTimeout(() => location.reload(), 1000);
