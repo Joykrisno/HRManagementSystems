@@ -1,31 +1,60 @@
-﻿let viewModal;
+﻿// ==================================================
+// GLOBAL VARIABLES
+// ==================================================
+var isEditMode = false;
+var currentLeaveId = 0;
+let viewModal;
 
+// ==================================================
+// DOCUMENT READY
+// ==================================================
 $(document).ready(function () {
+
+    // Bootstrap modal
     viewModal = new bootstrap.Modal(
         document.getElementById('viewModal')
     );
+
+    // DataTable
+    $('#leaveTable').DataTable({
+        paging: true,
+        pageLength: 5,
+        searching: true,
+        ordering: true,
+        lengthChange: false,
+        info: true,
+        language: {
+            paginate: { previous: "<", next: ">" }
+        }
+    });
+
+    // Toastr config
+    toastr.options = {
+        closeButton: true,
+        progressBar: true,
+        positionClass: "toast-top-right",
+        timeOut: "3000"
+    };
+
+    // Date init
+    const today = new Date().toISOString().split('T')[0];
+    $('#FromDate').attr('min', today).val(today);
+    $('#ToDate').val(today);
+
+    $('#FromDate, #ToDate').on('change', calculateTotalDays);
+
+    switchToNewMode();
 });
 
-
-// ================= GLOBAL =================
-var isEditMode = false;
-var currentLeaveId = 0;
-
-// ================= TOASTR CONFIG =================
-toastr.options = {
-    closeButton: true,
-    progressBar: true,
-    positionClass: "toast-top-right",
-    timeOut: "3000"
-};
-
-// ================= HELPERS =================
+// ==================================================
+// COMMON HELPERS
+// ==================================================
 function showToast(type, message) {
     toastr[type](message);
 }
 
-// ================= TOTAL DAYS =================
 function calculateTotalDays() {
+
     const from = $('#FromDate').val();
     const to = $('#ToDate').val();
 
@@ -34,44 +63,38 @@ function calculateTotalDays() {
         return;
     }
 
-    const fromDate = new Date(from);
-    const toDate = new Date(to);
+    const f = new Date(from);
+    const t = new Date(to);
 
-    if (fromDate > toDate) {
+    if (f > t) {
         $('#TotalDays').val(0);
         return;
     }
 
-    const diff =
-        Math.ceil((toDate - fromDate) / (1000 * 60 * 60 * 24)) + 1;
-
-    $('#TotalDays').val(diff);
+    const days = Math.ceil((t - f) / (1000 * 60 * 60 * 24)) + 1;
+    $('#TotalDays').val(days);
 }
 
-// ================= VALIDATION =================
+// ==================================================
+// VALIDATION
+// ==================================================
 function validateForm() {
+
     let errors = [];
 
     if (!$('#LeaveTypeId').val())
         errors.push("Please select a leave type");
 
-    const from = $('#FromDate').val();
-    const to = $('#ToDate').val();
+    if (!$('#FromDate').val())
+        errors.push("From Date is required");
 
-    if (!from) errors.push("From Date is required");
-    if (!to) errors.push("To Date is required");
-
-    if (from && to) {
-        const f = new Date(from);
-        const t = new Date(to);
-
-        if (f > t)
-            errors.push("From Date cannot be after To Date");
-    }
+    if (!$('#ToDate').val())
+        errors.push("To Date is required");
 
     const reason = $('#Reason').val().trim();
-    if (!reason) errors.push("Reason is required");
-    if (reason.length < 10)
+    if (!reason)
+        errors.push("Reason is required");
+    else if (reason.length < 10)
         errors.push("Reason must be at least 10 characters");
 
     if (errors.length > 0) {
@@ -85,7 +108,9 @@ function validateForm() {
     return true;
 }
 
-// ================= MODES =================
+// ==================================================
+// FORM MODES
+// ==================================================
 function switchToEditMode(id, data) {
 
     isEditMode = true;
@@ -103,8 +128,7 @@ function switchToEditMode(id, data) {
     $('#CurrentStatus').val(data.status).show().prev('label').show();
 
     $('#btnSubmit').hide();
-    $('#btnUpdate').show();
-    $('#btnCancelEdit').show();
+    $('#btnUpdate, #btnCancelEdit').show();
 
     calculateTotalDays();
     $('#collapseLeaveForm').collapse('show');
@@ -119,31 +143,30 @@ function switchToNewMode() {
     $('#leaveForm')[0].reset();
     $('#LeaveId').val(0);
 
-    $('#LeaveIdDisplay, #CurrentStatus').hide()
-        .prev('label').hide();
+    $('#LeaveIdDisplay, #CurrentStatus')
+        .hide().prev('label').hide();
 
     $('#btnSubmit').show();
     $('#btnUpdate, #btnCancelEdit').hide();
 
-    const today = new Date().toISOString().split('T')[0];
-    $('#FromDate').val(today);
-    $('#ToDate').val(today);
-
     calculateTotalDays();
 }
 
-// ================= CRUD =================
+// ==================================================
+// CRUD OPERATIONS
+// ==================================================
 function editLeave(id) {
-    $.get('/LeaveApply/GetLeaveDetails', { id }, res => {
-        if (!res.success) {
-            showToast('error', res.message);
-            return;
-        }
-        switchToEditMode(id, res.data);
-    });
+
+    $.get('/LeaveApply/GetLeaveDetails', { id })
+        .done(res => {
+            if (!res.success) {
+                showToast('error', res.message);
+                return;
+            }
+            switchToEditMode(id, res.data);
+        });
 }
 
-// ---------- DELETE ----------
 function deleteLeave(id) {
 
     Swal.fire({
@@ -151,28 +174,31 @@ function deleteLeave(id) {
         text: "This action cannot be undone",
         icon: "warning",
         showCancelButton: true,
-        confirmButtonText: "Yes, delete",
-        cancelButtonText: "Cancel"
-    }).then(result => {
+        confirmButtonText: "Yes, delete"
+    }).then(r => {
 
-        if (!result.isConfirmed) return;
+        if (!r.isConfirmed) return;
 
-        $.post('/LeaveApply/DeleteLeave', { id }, res => {
-            if (!res.success) {
-                showToast('error', res.message);
-                return;
-            }
+        $.post('/LeaveApply/DeleteLeave', { id })
+            .done(res => {
+                if (!res.success) {
+                    showToast('error', res.message);
+                    return;
+                }
 
-            showToast('success', res.message);
-            $('#row-' + id).fadeOut(400, function () {
-                $(this).remove();
+                showToast('success', res.message);
+                $('#row-' + id).fadeOut(400, function () {
+                    $(this).remove();
+                });
             });
-        });
     });
 }
 
-// ---------- SUBMIT ----------
-$('#leaveForm').submit(function (e) {
+// ==================================================
+// SUBMIT & UPDATE
+// ==================================================
+$('#leaveForm').on('submit', function (e) {
+
     e.preventDefault();
     if (!validateForm()) return;
 
@@ -182,7 +208,7 @@ $('#leaveForm').submit(function (e) {
         fromDate: $('#FromDate').val(),
         toDate: $('#ToDate').val(),
         reason: $('#Reason').val()
-    }, res => {
+    }).done(res => {
 
         if (!res.success) {
             showToast('error', res.message);
@@ -190,13 +216,11 @@ $('#leaveForm').submit(function (e) {
         }
 
         showToast('success', res.message);
-        switchToNewMode();
         setTimeout(() => location.reload(), 1200);
     });
 });
 
-// ---------- UPDATE ----------
-$('#btnUpdate').click(function () {
+$('#btnUpdate').on('click', function () {
 
     if (!validateForm()) return;
 
@@ -206,7 +230,7 @@ $('#btnUpdate').click(function () {
         fromDate: $('#FromDate').val(),
         toDate: $('#ToDate').val(),
         reason: $('#Reason').val()
-    }, res => {
+    }).done(res => {
 
         if (!res.success) {
             showToast('error', res.message);
@@ -214,31 +238,38 @@ $('#btnUpdate').click(function () {
         }
 
         showToast('success', res.message);
-        switchToNewMode();
         setTimeout(() => location.reload(), 1200);
     });
 });
 
-// ---------- APPROVE / REJECT ----------
+// ==================================================
+// ADMIN ACTIONS
+// ==================================================
+function confirmAction(text, callback) {
+
+    Swal.fire({
+        title: text,
+        icon: "question",
+        showCancelButton: true,
+        confirmButtonText: "Yes"
+    }).then(r => {
+        if (r.isConfirmed) callback();
+    });
+}
+
 function approveLeave(id) {
 
     confirmAction("Approve leave?", function () {
 
-        $.post('/LeaveApply/ApproveLeave', { id: id })
-            .done(function (res) {
-
+        $.post('/LeaveApply/ApproveLeave', { id })
+            .done(res => {
                 if (res.success === true || res.success === "true") {
-                    toastr.success(res.message || "Leave approved successfully");
+                    toastr.success(res.message || "Leave approved");
                     setTimeout(() => location.reload(), 1000);
                 } else {
-                    toastr.error(res.message || "Failed to approve leave");
+                    toastr.error(res.message);
                 }
-
-            })
-            .fail(function () {
-                toastr.error("Server error while approving leave");
             });
-
     });
 }
 
@@ -246,81 +277,49 @@ function rejectLeave(id) {
 
     confirmAction("Reject leave?", function () {
 
-        $.post('/LeaveApply/RejectLeave', { id: id })
-            .done(function (res) {
-
+        $.post('/LeaveApply/RejectLeave', { id })
+            .done(res => {
                 if (res.success === true || res.success === "true") {
-                    toastr.success(res.message || "Leave rejected successfully");
+                    toastr.success(res.message || "Leave rejected");
                     setTimeout(() => location.reload(), 1000);
                 } else {
-                    toastr.error(res.message || "Failed to reject leave");
+                    toastr.error(res.message);
                 }
-
-            })
-            .fail(function () {
-                toastr.error("Server error while rejecting leave");
             });
-
     });
 }
 
-
-function confirmAction(text, callback) {
-    Swal.fire({
-        title: text,
-        icon: "question",
-        showCancelButton: true,
-        confirmButtonText: "Yes",
-        cancelButtonText: "No"
-    }).then(r => {
-        if (r.isConfirmed) callback();
-    });
-}
-
-// ================= INIT =================
-$(document).ready(function () {
-
-    const today = new Date().toISOString().split('T')[0];
-    $('#FromDate').attr('min', today).val(today);
-    $('#ToDate').val(today);
-
-    $('#FromDate, #ToDate').on('change', calculateTotalDays);
-
-    switchToNewMode();
-});
-
+// ==================================================
+// VIEW DETAILS (MODAL)
+// ==================================================
 function viewLeaveDetails(id) {
 
-    $.get('/LeaveApply/GetLeaveDetails', { id: id })
-        .done(function (response) {
+    $.get('/LeaveApply/GetLeaveDetails', { id })
+        .done(res => {
 
-            if (!response.success) {
-                toastr.error(response.message || "Failed to load details");
+            if (!res.success) {
+                toastr.error(res.message);
                 return;
             }
 
-            const d = response.data;
+            const d = res.data;
 
             $('#vd-leaveId').text(d.leaveId);
             $('#vd-leaveType').text(d.leaveTypeName ?? d.leaveTypeId);
             $('#vd-fromDate').text(d.fromDate);
             $('#vd-toDate').text(d.toDate);
             $('#vd-totalDays').text(d.totalDays);
+            $('#vd-reason').text(d.reason || '-');
 
             $('#vd-status').html(`
-                <span class="badge rounded-pill 
+                <span class="badge rounded-pill
                 ${d.status === 'Approved' ? 'bg-success' :
                     d.status === 'Rejected' ? 'bg-danger' : 'bg-warning'}">
                     ${d.status}
                 </span>
             `);
 
-            $('#vd-reason').text(d.reason || '-');
-
             viewModal.show();
         })
-        .fail(function () {
-            toastr.error("Ajax failed while loading details");
-        });
+        .fail(() => toastr.error("Failed to load details"));
 }
-
