@@ -37,6 +37,36 @@ namespace HRManagementSystems.Models
         [Required]
         public DateTime CreatedDate { get; set; }
 
+        /* ===== Additional HR Fields ===== */
+
+        [MaxLength(250)]
+        public string ImagePath { get; set; }
+
+        [MaxLength(300)]
+        public string PresentAddress { get; set; }
+
+        [MaxLength(300)]
+        public string PermanentAddress { get; set; }
+
+        [MaxLength(250)]
+        public string CVPath { get; set; }
+
+        [MaxLength(150)]
+        public string FatherName { get; set; }
+
+        [MaxLength(150)]
+        public string MotherName { get; set; }
+
+        [MaxLength(150)]
+        public string SpouseName { get; set; }
+
+        [MaxLength(20)]
+        public string Gender { get; set; }
+
+        public bool IsMarried { get; set; }
+
+        public decimal? Salary { get; set; }
+
         // Navigation properties
         public virtual ICollection<Attendances> Attendances { get; set; }
         public virtual ICollection<LeaveApply> LeaveApplications { get; set; }

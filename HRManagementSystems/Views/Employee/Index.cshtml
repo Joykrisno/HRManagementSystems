@@ -22,6 +22,7 @@
                 <!-- YOUR FORM STARTS HERE -->
 
                 <form id="employeeForm" class="p-3 border rounded shadow-sm bg-light">
+                    <input type="hidden" id="EmployeeId" name="EmployeeId" value="0" />
 
                     <div class="row mb-3">
                         <div class="col-md-3">
@@ -67,6 +68,79 @@
                                 <option value="1" selected>Active</option>
                                 <option value="0">Close</option>
                             </select>
+                        </div>
+                    </div>
+
+
+                    <!-- Row 3: Personal Info -->
+                    <div class="row mb-3">
+                        <div class="col-md-3">
+                            <label class="form-label fw-bold">Gender</label>
+                            <select id="Gender" name="Gender" class="form-select">
+                                <option value="">Select Gender</option>
+                                <option value="Male">Male</option>
+                                <option value="Female">Female</option>
+                                <option value="Other">Other</option>
+                            </select>
+                        </div>
+
+                        <div class="col-md-3">
+                            <label class="form-label fw-bold">Married</label>
+                            <div class="form-check">
+                                <input type="checkbox" id="IsMarried" name="IsMarried" class="form-check-input" />
+                                <label class="form-check-label" for="IsMarried">Yes</label>
+                            </div>
+                        </div>
+
+                        <div class="col-md-3">
+                            <label class="form-label fw-bold">Spouse Name</label>
+                            <input id="SpouseName" name="SpouseName" class="form-control" placeholder="Enter spouse name" />
+                        </div>
+
+                        <div class="col-md-3">
+                            <label class="form-label fw-bold">Salary</label>
+                            <input id="Salary" name="Salary" type="number" step="0.01" class="form-control" placeholder="Enter salary" />
+                        </div>
+                    </div>
+
+                    <!-- Row 4: Family Info -->
+                    <div class="row mb-3">
+                        <div class="col-md-6">
+                            <label class="form-label fw-bold">Father Name</label>
+                            <input id="FatherName" name="FatherName" class="form-control" placeholder="Enter father name" />
+                        </div>
+
+                        <div class="col-md-6">
+                            <label class="form-label fw-bold">Mother Name</label>
+                            <input id="MotherName" name="MotherName" class="form-control" placeholder="Enter mother name" />
+                        </div>
+                    </div>
+
+                    <!-- Row 5: Address -->
+                    <div class="row mb-3">
+                        <div class="col-md-6">
+                            <label class="form-label fw-bold">Present Address</label>
+                            <textarea id="PresentAddress" name="PresentAddress" class="form-control" rows="2"></textarea>
+                        </div>
+
+                        <div class="col-md-6">
+                            <label class="form-label fw-bold">Permanent Address</label>
+                            <textarea id="PermanentAddress" name="PermanentAddress" class="form-control" rows="2"></textarea>
+                        </div>
+                    </div>
+
+                    <!-- Row 6: Image & CV Upload -->
+                    <div class="row mb-3">
+                        <div class="col-md-3">
+                            <label class="form-label fw-bold">Upload Image</label>
+                            <input type="file" id="ImagePath" name="ImagePath" class="form-control" accept="image/*" />
+                            <img id="imgPreview" src="" alt="Image Preview" class="img-fluid mt-2" style="max-height:120px; display:none;" />
+                        </div>
+
+                        <div class="col-md-3">
+                            <label class="form-label fw-bold">Upload CV</label>
+                            <input type="file" id="CvPath" name="CvPath" class="form-control" accept=".pdf,.doc,.docx" />
+                            <a id="cvLink" href="#" target="_blank" class="d-block mt-2" style="display:none;">View CV</a>
                         </div>
                     </div>
 

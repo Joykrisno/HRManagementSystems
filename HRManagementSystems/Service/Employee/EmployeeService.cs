@@ -49,55 +49,105 @@ namespace HRManagementSystems.Service.EmployeeService
             return employees;
         }
 
-        public bool Insert(Employee employee)
+        public bool Insert(Employee e)
         {
-          
-            var sql = @"INSERT INTO Employees 
-                (EmployeeCode, FullName, Department, Designation, Email, Phone, JoinDate, IsActive, CreatedDate)
-                VALUES (@EmployeeCode, @FullName, @Department, @Designation, @Email, @Phone, @JoinDate, @IsActive, @CreatedDate)";
+            var sql = @"
+        INSERT INTO Employees
+        (
+            EmployeeCode, FullName, Department, Designation,
+            Email, Phone, JoinDate, IsActive, CreatedDate,
+            ImagePath, PresentAddress, PermanentAddress, CVPath,
+            FatherName, MotherName, SpouseName,
+            Gender, IsMarried, Salary
+        )
+        VALUES
+        (
+            @EmployeeCode, @FullName, @Department, @Designation,
+            @Email, @Phone, @JoinDate, @IsActive, @CreatedDate,
+            @ImagePath, @PresentAddress, @PermanentAddress, @CVPath,
+            @FatherName, @MotherName, @SpouseName,
+            @Gender, @IsMarried, @Salary
+        )";
 
-            using (var conn = new SqlConnection(_context.Database.GetConnectionString()))
-            using (var cmd = new SqlCommand(sql, conn))
-            {
-                cmd.Parameters.AddWithValue("@EmployeeCode", employee.EmployeeCode??"");
-                cmd.Parameters.AddWithValue("@FullName", employee.FullName ?? "");
-                cmd.Parameters.AddWithValue("@Department", employee.Department ?? (object)DBNull.Value);
-                cmd.Parameters.AddWithValue("@Designation", employee.Designation ?? (object)DBNull.Value);
-                cmd.Parameters.AddWithValue("@Email", employee.Email ?? (object)DBNull.Value);
-                cmd.Parameters.AddWithValue("@Phone", employee.Phone ?? (object)DBNull.Value);
-                cmd.Parameters.AddWithValue("@JoinDate", employee.JoinDate ?? (object)DBNull.Value);
-                cmd.Parameters.AddWithValue("@IsActive", employee.IsActive);
-                cmd.Parameters.AddWithValue("@CreatedDate", DateTime.Now);
+            using var conn = new SqlConnection(_context.Database.GetConnectionString());
+            using var cmd = new SqlCommand(sql, conn);
 
-                conn.Open();
-                int rows = cmd.ExecuteNonQuery();
-                return rows > 0;
-            }
+            cmd.Parameters.AddWithValue("@EmployeeCode", e.EmployeeCode ?? "");
+            cmd.Parameters.AddWithValue("@FullName", e.FullName ?? "");
+            cmd.Parameters.AddWithValue("@Department", (object?)e.Department ?? DBNull.Value);
+            cmd.Parameters.AddWithValue("@Designation", (object?)e.Designation ?? DBNull.Value);
+            cmd.Parameters.AddWithValue("@Email", (object?)e.Email ?? DBNull.Value);
+            cmd.Parameters.AddWithValue("@Phone", (object?)e.Phone ?? DBNull.Value);
+            cmd.Parameters.AddWithValue("@JoinDate", (object?)e.JoinDate ?? DBNull.Value);
+            cmd.Parameters.AddWithValue("@IsActive", e.IsActive ? 1 : 0);
+            cmd.Parameters.AddWithValue("@CreatedDate", DateTime.Now);
+
+            cmd.Parameters.AddWithValue("@ImagePath", (object?)e.ImagePath ?? DBNull.Value);
+            cmd.Parameters.AddWithValue("@PresentAddress", (object?)e.PresentAddress ?? DBNull.Value);
+            cmd.Parameters.AddWithValue("@PermanentAddress", (object?)e.PermanentAddress ?? DBNull.Value);
+            cmd.Parameters.AddWithValue("@CVPath", (object?)e.CVPath ?? DBNull.Value);
+
+            cmd.Parameters.AddWithValue("@FatherName", (object?)e.FatherName ?? DBNull.Value);
+            cmd.Parameters.AddWithValue("@MotherName", (object?)e.MotherName ?? DBNull.Value);
+            cmd.Parameters.AddWithValue("@SpouseName", (object?)e.SpouseName ?? DBNull.Value);
+
+            cmd.Parameters.AddWithValue("@Gender", (object?)e.Gender ?? DBNull.Value);
+            cmd.Parameters.AddWithValue("@IsMarried", e.IsMarried ? 1 : 0);
+            cmd.Parameters.AddWithValue("@Salary", (object?)e.Salary ?? DBNull.Value);
+
+            conn.Open();
+            return cmd.ExecuteNonQuery() > 0;
         }
 
-        public bool Update(Employee employee)
+
+        /* ===================== UPDATE ===================== */
+        public bool Update(Employee e)
         {
-            var sql = @"UPDATE Employees SET 
+            var sql = @"
+                UPDATE Employees SET
                     FullName=@FullName,
                     Department=@Department,
                     Designation=@Designation,
                     Email=@Email,
                     Phone=@Phone,
                     JoinDate=@JoinDate,
-                    IsActive=@IsActive
+                    IsActive=@IsActive,
+                    ImagePath=@ImagePath,
+                    PresentAddress=@PresentAddress,
+                    PermanentAddress=@PermanentAddress,
+                    CVPath=@CVPath,
+                    FatherName=@FatherName,
+                    MotherName=@MotherName,
+                    SpouseName=@SpouseName,
+                    Gender=@Gender,
+                    IsMarried=@IsMarried,
+                    Salary=@Salary
                 WHERE EmployeeCode=@EmployeeCode";
 
             using var conn = new SqlConnection(_context.Database.GetConnectionString());
             using var cmd = new SqlCommand(sql, conn);
 
-            cmd.Parameters.AddWithValue("@FullName", employee.FullName ?? "");
-            cmd.Parameters.AddWithValue("@Department", employee.Department ?? (object)DBNull.Value);
-            cmd.Parameters.AddWithValue("@Designation", employee.Designation ?? (object)DBNull.Value);
-            cmd.Parameters.AddWithValue("@Email", employee.Email ?? (object)DBNull.Value);
-            cmd.Parameters.AddWithValue("@Phone", employee.Phone ?? (object)DBNull.Value);
-            cmd.Parameters.AddWithValue("@JoinDate", employee.JoinDate ?? (object)DBNull.Value);
-            cmd.Parameters.AddWithValue("@IsActive", employee.IsActive);
-            cmd.Parameters.AddWithValue("@EmployeeCode", employee.EmployeeCode);
+            cmd.Parameters.AddWithValue("@EmployeeCode", e.EmployeeCode);
+            cmd.Parameters.AddWithValue("@FullName", e.FullName);
+            cmd.Parameters.AddWithValue("@Department", (object?)e.Department ?? DBNull.Value);
+            cmd.Parameters.AddWithValue("@Designation", (object?)e.Designation ?? DBNull.Value);
+            cmd.Parameters.AddWithValue("@Email", (object?)e.Email ?? DBNull.Value);
+            cmd.Parameters.AddWithValue("@Phone", (object?)e.Phone ?? DBNull.Value);
+            cmd.Parameters.AddWithValue("@JoinDate", (object?)e.JoinDate ?? DBNull.Value);
+            cmd.Parameters.AddWithValue("@IsActive", e.IsActive);
+
+            cmd.Parameters.AddWithValue("@ImagePath", (object?)e.ImagePath ?? DBNull.Value);
+            cmd.Parameters.AddWithValue("@PresentAddress", (object?)e.PresentAddress ?? DBNull.Value);
+            cmd.Parameters.AddWithValue("@PermanentAddress", (object?)e.PermanentAddress ?? DBNull.Value);
+            cmd.Parameters.AddWithValue("@CVPath", (object?)e.CVPath ?? DBNull.Value);
+
+            cmd.Parameters.AddWithValue("@FatherName", (object?)e.FatherName ?? DBNull.Value);
+            cmd.Parameters.AddWithValue("@MotherName", (object?)e.MotherName ?? DBNull.Value);
+            cmd.Parameters.AddWithValue("@SpouseName", (object?)e.SpouseName ?? DBNull.Value);
+
+            cmd.Parameters.AddWithValue("@Gender", (object?)e.Gender ?? DBNull.Value);
+            cmd.Parameters.AddWithValue("@IsMarried", e.IsMarried ? 1 : 0);
+            cmd.Parameters.AddWithValue("@Salary", (object?)e.Salary ?? DBNull.Value);
 
             conn.Open();
             return cmd.ExecuteNonQuery() > 0;
