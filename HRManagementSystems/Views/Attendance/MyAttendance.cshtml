@@ -1,0 +1,511 @@
+﻿@model List<HRManagementSystems.Models.Attendances>
+@{
+    ViewData["Title"] = "My Attendance";
+    var employeeCode = ViewBag.EmployeeCode as string ?? "N/A";
+    var userName = ViewBag.UserName as string ?? "User";
+    var employeeId = ViewBag.EmployeeId as int? ?? 0;
+}
+
+<div class="container-fluid">
+    <!-- Page Header -->
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h1 class="h3 mb-0 text-gray-800">
+                <i class="fas fa-calendar-check text-primary me-2"></i>My Attendance
+            </h1>
+            <p class="text-muted mb-0">
+                <strong>Employee:</strong> @userName | 
+                <strong>Code:</strong> @employeeCode
+            </p>
+        </div>
+        
+        <div class="btn-group">
+            <button id="btnToday" class="btn btn-outline-primary active">Today</button>
+            <button id="btnWeek" class="btn btn-outline-secondary">This Week</button>
+            <button id="btnMonth" class="btn btn-outline-secondary">This Month</button>
+        </div>
+    </div>
+
+    <!-- Today's Status Card -->
+    <div class="row mb-4">
+        <div class="col-md-12">
+            <div class="card border-left-info shadow">
+                <div class="card-body">
+                    <div class="row no-gutters align-items-center">
+                        <div class="col mr-2">
+                            <div class="text-xs font-weight-bold text-info text-uppercase mb-1">
+                                Today's Status (@DateTime.Now.ToString("dd MMM yyyy"))
+                            </div>
+                            <div class="row mt-3">
+                                <div class="col-md-3">
+                                    <div class="h5 mb-1">First Punch</div>
+                                    <div class="h4 font-weight-bold text-gray-800" id="firstPunch">--:--</div>
+                                </div>
+                                <div class="col-md-3">
+                                    <div class="h5 mb-1">Last Punch</div>
+                                    <div class="h4 font-weight-bold text-gray-800" id="lastPunch">--:--</div>
+                                </div>
+                                <div class="col-md-3">
+                                    <div class="h5 mb-1">Status</div>
+                                    <div class="h4 font-weight-bold">
+                                        <span id="statusBadge" class="badge bg-secondary">Not Checked In</span>
+                                    </div>
+                                </div>
+                                <div class="col-md-3">
+                                    <div class="h5 mb-1">Working Hours</div>
+                                    <div class="h4 font-weight-bold text-gray-800" id="workingHours">0h 0m</div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-auto">
+                            <i class="fas fa-user-clock fa-2x text-gray-300"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Month Summary -->
+    <div class="row mb-4">
+        <div class="col-xl-3 col-md-6 mb-4">
+            <div class="card border-left-success shadow h-100 py-2">
+                <div class="card-body">
+                    <div class="row no-gutters align-items-center">
+                        <div class="col mr-2">
+                            <div class="text-xs font-weight-bold text-success text-uppercase mb-1">
+                                Present Days
+                            </div>
+                            <div class="h5 mb-0 font-weight-bold text-gray-800" id="presentDays">0</div>
+                        </div>
+                        <div class="col-auto">
+                            <i class="fas fa-user-check fa-2x text-gray-300"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-xl-3 col-md-6 mb-4">
+            <div class="card border-left-warning shadow h-100 py-2">
+                <div class="card-body">
+                    <div class="row no-gutters align-items-center">
+                        <div class="col mr-2">
+                            <div class="text-xs font-weight-bold text-warning text-uppercase mb-1">
+                                Late Days
+                            </div>
+                            <div class="h5 mb-0 font-weight-bold text-gray-800" id="lateDays">0</div>
+                        </div>
+                        <div class="col-auto">
+                            <i class="fas fa-clock fa-2x text-gray-300"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-xl-3 col-md-6 mb-4">
+            <div class="card border-left-danger shadow h-100 py-2">
+                <div class="card-body">
+                    <div class="row no-gutters align-items-center">
+                        <div class="col mr-2">
+                            <div class="text-xs font-weight-bold text-danger text-uppercase mb-1">
+                                Absent Days
+                            </div>
+                            <div class="h5 mb-0 font-weight-bold text-gray-800" id="absentDays">0</div>
+                        </div>
+                        <div class="col-auto">
+                            <i class="fas fa-user-times fa-2x text-gray-300"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-xl-3 col-md-6 mb-4">
+            <div class="card border-left-primary shadow h-100 py-2">
+                <div class="card-body">
+                    <div class="row no-gutters align-items-center">
+                        <div class="col mr-2">
+                            <div class="text-xs font-weight-bold text-primary text-uppercase mb-1">
+                                Working Hours
+                            </div>
+                            <div class="h5 mb-0 font-weight-bold text-gray-800" id="totalHours">0</div>
+                        </div>
+                        <div class="col-auto">
+                            <i class="fas fa-business-time fa-2x text-gray-300"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Attendance Records -->
+    <div class="card shadow mb-4">
+        <div class="card-header py-3 d-flex justify-content-between align-items-center">
+            <h6 class="m-0 font-weight-bold text-primary">Attendance History</h6>
+            <div class="btn-group">
+                <select id="monthFilter" class="form-select form-select-sm">
+                    <option value="1">January</option>
+                    <option value="2">February</option>
+                    <option value="3">March</option>
+                    <option value="4">April</option>
+                    <option value="5">May</option>
+                    <option value="6">June</option>
+                    <option value="7">July</option>
+                    <option value="8">August</option>
+                    <option value="9">September</option>
+                    <option value="10">October</option>
+                    <option value="11">November</option>
+                    <option value="12">December</option>
+                </select>
+                <select id="yearFilter" class="form-select form-select-sm">
+                    @{
+                        var currentYear = ViewBag.CurrentYear ?? DateTime.Now.Year;
+                    }
+                    @for (int year = currentYear; year >= currentYear - 2; year--)
+                    {
+                        <option value="@year" selected="@(year == currentYear)">@year</option>
+                    }
+                </select>
+            </div>
+        </div>
+        <div class="card-body">
+            <div class="table-responsive">
+                <table id="attendanceTable" class="table table-bordered table-hover" width="100%" cellspacing="0">
+                    <thead class="bg-light">
+                        <tr>
+                            <th>Date</th>
+                            <th>Day</th>
+                            <th>In Time</th>
+                            <th>Out Time</th>
+                            <th>Working Hours</th>
+                            <th>Status</th>
+                            <th>Late By</th>
+                            <th>Remarks</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @if (Model != null && Model.Any())
+                        {
+                            // Group by date
+                            var grouped = Model.GroupBy(a => a.PunchTime.Date)
+                                              .OrderByDescending(g => g.Key)
+                                              .Take(30); // Last 30 days
+                            
+                            foreach (var day in grouped)
+                            {
+                                var inTime = day.FirstOrDefault(a => a.PunchType == "IN")?.PunchTime;
+                                var outTime = day.LastOrDefault(a => a.PunchType == "OUT")?.PunchTime;
+                                var status = "Present";
+                                var lateBy = "";
+                                var workingHours = "0h 0m";
+                                
+                                if (inTime.HasValue && outTime.HasValue)
+                                {
+                                    var hours = (outTime.Value - inTime.Value).TotalHours;
+                                    workingHours = $"{(int)hours}h {(int)((hours - (int)hours) * 60)}m";
+                                    
+                                    // Check late (after 9:30 AM)
+                                    var lateThreshold = new DateTime(inTime.Value.Year, inTime.Value.Month, inTime.Value.Day, 9, 30, 0);
+                                    if (inTime.Value > lateThreshold)
+                                    {
+                                        var lateMinutes = (int)(inTime.Value - lateThreshold).TotalMinutes;
+                                        lateBy = $"{lateMinutes}m";
+                                        status = "Late";
+                                    }
+                                }
+                                else if (inTime.HasValue && !outTime.HasValue)
+                                {
+                                    status = "Half Day";
+                                }
+                                else
+                                {
+                                    status = "Absent";
+                                }
+                                
+                                <tr>
+                                    <td>@day.Key.ToString("dd-MMM-yyyy")</td>
+                                    <td>@day.Key.ToString("ddd")</td>
+                                    <td>@(inTime?.ToString("hh:mm tt") ?? "-")</td>
+                                    <td>@(outTime?.ToString("hh:mm tt") ?? "-")</td>
+                                    <td>@workingHours</td>
+                                    <td>
+                                        @{
+                                            var badgeClass = "bg-success";
+                                            if (status == "Late") badgeClass = "bg-warning";
+                                            else if (status == "Half Day") badgeClass = "bg-info";
+                                            else if (status == "Absent") badgeClass = "bg-danger";
+                                        }
+                                        <span class="badge @badgeClass">@status</span>
+                                    </td>
+                                    <td>@(string.IsNullOrEmpty(lateBy) ? "-" : lateBy)</td>
+                                    <td>@(day.FirstOrDefault()?.Remarks ?? "-")</td>
+                                </tr>
+                            }
+                        }
+                        else
+                        {
+                            <tr>
+                                <td colspan="8" class="text-center py-4">
+                                    <div class="text-muted">
+                                        <i class="fas fa-clipboard-list fa-2x mb-3"></i>
+                                        <p>No attendance records found</p>
+                                        <small class="text-info">
+                                            <i class="fas fa-info-circle me-1"></i>
+                                            Your attendance will appear after your first punch
+                                        </small>
+                                    </div>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- Missing Punch Alert -->
+    <div class="card border-left-warning shadow mb-4 d-none" id="missingPunchCard">
+        <div class="card-body">
+            <div class="row no-gutters align-items-center">
+                <div class="col mr-2">
+                    <div class="text-xs font-weight-bold text-warning text-uppercase mb-1">
+                        <i class="fas fa-exclamation-triangle me-2"></i>Missing Punch Detected
+                    </div>
+                    <div class="mb-0 font-weight-bold text-gray-800">
+                        You have a missing OUT punch for today. Please contact HR.
+                    </div>
+                </div>
+                <div class="col-auto">
+                    <button class="btn btn-sm btn-warning" onclick="requestRegularization()">
+                        <i class="fas fa-edit me-1"></i>Request Regularization
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Last Punch Info -->
+    <div class="card border-left-secondary shadow">
+        <div class="card-body">
+            <div class="row">
+                <div class="col-md-6">
+                    <h6 class="font-weight-bold text-primary mb-3">Last 5 Punches</h6>
+                    <div id="lastPunches">
+                        @if (Model != null && Model.Any())
+                        {
+                            var lastPunches = Model.OrderByDescending(a => a.PunchTime).Take(5);
+                            foreach (var punch in lastPunches)
+                            {
+                                <div class="d-flex justify-content-between border-bottom py-2">
+                                    <div>
+                                        <span class="badge @(punch.PunchType == "IN" ? "bg-success" : "bg-danger") me-2">
+                                            @punch.PunchType
+                                        </span>
+                                        @punch.PunchTime.ToString("dd-MMM-yyyy")
+                                    </div>
+                                    <div class="text-muted">
+                                        @punch.PunchTime.ToString("hh:mm tt")
+                                    </div>
+                                </div>
+                            }
+                        }
+                        else
+                        {
+                            <p class="text-muted">No recent punches</p>
+                        }
+                    </div>
+                </div>
+                <div class="col-md-6">
+                    <h6 class="font-weight-bold text-primary mb-3">Attendance Summary</h6>
+                    <div class="row">
+                        <div class="col-6">
+                            <small class="text-muted">This Month</small>
+                            <div class="progress mb-2" style="height: 10px;">
+                                <div class="progress-bar bg-success" role="progressbar" style="width: 75%"></div>
+                            </div>
+                        </div>
+                        <div class="col-6">
+                            <small class="text-muted">On Time %</small>
+                            <div class="progress mb-2" style="height: 10px;">
+                                <div class="progress-bar bg-info" role="progressbar" style="width: 90%"></div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="mt-3">
+                        <button class="btn btn-outline-primary btn-sm me-2" onclick="refreshAttendance()">
+                            <i class="fas fa-sync-alt me-1"></i>Refresh
+                        </button>
+                        <button class="btn btn-outline-info btn-sm" onclick="printAttendance()">
+                            <i class="fas fa-print me-1"></i>Print
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Regularization Modal -->
+<div class="modal fade" id="regularizationModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Request Regularization</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <div class="mb-3">
+                    <label class="form-label">Date</label>
+                    <input type="date" id="regDate" class="form-control" value="@DateTime.Now.ToString("yyyy-MM-dd")">
+                </div>
+                <div class="row mb-3">
+                    <div class="col-md-6">
+                        <label class="form-label">In Time</label>
+                        <input type="time" id="regInTime" class="form-control" value="09:30">
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label">Out Time</label>
+                        <input type="time" id="regOutTime" class="form-control" value="18:00">
+                    </div>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label">Reason</label>
+                    <textarea id="regReason" class="form-control" rows="3" 
+                              placeholder="Reason for missing punch..."></textarea>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                <button type="button" class="btn btn-primary" onclick="submitRegularization()">Submit Request</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        $(document).ready(function() {
+            // Set current month
+            $('#monthFilter').val(@DateTime.Now.Month);
+            
+            // Load today's status
+            loadTodayStatus();
+            
+            // Filter buttons
+            $('#btnToday').click(function() {
+                setActiveFilter('today');
+                filterAttendance('today');
+            });
+            
+            $('#btnWeek').click(function() {
+                setActiveFilter('week');
+                filterAttendance('week');
+            });
+            
+            $('#btnMonth').click(function() {
+                setActiveFilter('month');
+                filterAttendance('month');
+            });
+            
+            // Month/Year filter change
+            $('#monthFilter, #yearFilter').change(function() {
+                filterByMonthYear();
+            });
+        });
+        
+        function setActiveFilter(type) {
+            $('#btnToday, #btnWeek, #btnMonth').removeClass('active').addClass('btn-outline-secondary');
+            $('#btn' + type.charAt(0).toUpperCase() + type.slice(1)).removeClass('btn-outline-secondary').addClass('active');
+        }
+        
+        function loadTodayStatus() {
+            $.ajax({
+                url: '@Url.Action("GetLastPunch", "Attendance")',
+                type: 'GET',
+                success: function(data) {
+                    if (data.success) {
+                        if (data.lastPunch) {
+                            $('#lastPunch').text(data.lastPunch);
+                            $('#firstPunch').text(data.lastPunch); // For demo, same value
+                            
+                            if (data.punchType === 'IN') {
+                                $('#statusBadge').removeClass('bg-secondary bg-success').addClass('bg-warning').text('Checked In');
+                                $('#missingPunchCard').removeClass('d-none');
+                            } else {
+                                $('#statusBadge').removeClass('bg-secondary bg-warning').addClass('bg-success').text('Checked Out');
+                                $('#missingPunchCard').addClass('d-none');
+                            }
+                        }
+                    }
+                }
+            });
+        }
+        
+        function filterAttendance(type) {
+            // Implement filter logic here
+            console.log('Filter by:', type);
+        }
+        
+        function filterByMonthYear() {
+            const month = $('#monthFilter').val();
+            const year = $('#yearFilter').val();
+            
+            // Reload page with filter
+            window.location.href = '@Url.Action("MyAttendance")?month=' + month + '&year=' + year;
+        }
+        
+        function requestRegularization() {
+            $('#regularizationModal').modal('show');
+        }
+        
+        function submitRegularization() {
+            const date = $('#regDate').val();
+            const inTime = $('#regInTime').val();
+            const outTime = $('#regOutTime').val();
+            const reason = $('#regReason').val();
+            
+            if (!reason.trim()) {
+                alert('Please enter reason');
+                return;
+            }
+            
+            // Submit via AJAX
+            $.ajax({
+                url: '@Url.Action("RegularizeAttendance", "Attendance")',
+                type: 'POST',
+                data: {
+                    employeeId: @employeeId,
+                    date: date,
+                    inTime: date + ' ' + inTime,
+                    outTime: date + ' ' + outTime,
+                    reason: reason
+                },
+                success: function(response) {
+                    if (response.success) {
+                        alert('Regularization request submitted');
+                        $('#regularizationModal').modal('hide');
+                        location.reload();
+                    } else {
+                        alert('Error: ' + response.message);
+                    }
+                }
+            });
+        }
+        
+        function refreshAttendance() {
+            location.reload();
+        }
+        
+        function printAttendance() {
+            window.print();
+        }
+        
+        // Auto refresh every 5 minutes
+        setInterval(function() {
+            loadTodayStatus();
+        }, 300000); // 5 minutes
+    </script>
+}

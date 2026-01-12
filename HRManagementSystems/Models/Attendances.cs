@@ -32,6 +32,15 @@ namespace HRManagementSystems.Models
         [Required]
         public DateTime CreatedDate { get; set; }
 
+        // New Properties
+        public string? Remarks { get; set; }
+        public bool IsSynced { get; set; } = false;
+        public bool IsManual { get; set; } = false;
+        public bool IsRegularized { get; set; } = false;
+        public string? RegularizationReason { get; set; }
+        public string Status { get; set; } = "Present";
+        public DateTime? UpdatedDate { get; set; }
+        public int? UpdatedBy { get; set; }
         // Navigation properties
         public virtual Employee Employee { get; set; }
         public virtual Device Device { get; set; }

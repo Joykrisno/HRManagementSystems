@@ -1,6 +1,7 @@
-﻿using HRManagementSystems.Service.Accounts;
-using Microsoft.AspNetCore.Mvc;
+﻿using HRManagementSystems.Models;
+using HRManagementSystems.Service.Accounts;
 using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Mvc;
 
 namespace HRManagementSystems.Controllers
 {
@@ -33,6 +34,9 @@ namespace HRManagementSystems.Controllers
             HttpContext.Session.SetInt32("UserId", user.UserId);
             HttpContext.Session.SetString("UserRole", user.Role);
             HttpContext.Session.SetString("UserName", user.UserName);
+            HttpContext.Session.SetInt32("EmployeeId", user.EmployeeId);
+          //  HttpContext.Session.SetString("EmployeeCode", user.Employee.EmployeeCode); // Temporary
+
 
             return RedirectToAction("Index", "Home");
         }
