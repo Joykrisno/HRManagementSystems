@@ -10,124 +10,104 @@
     var columnCount = isAdmin ? 9 : 8;
 }
 
-<div class="accordion" id="leaveAccordion">
+@* ======== Accordion Form (Only for Employee) ======== *@
+@if (!isAdmin)
+{
+    <div class="accordion" id="leaveAccordion">
 
-    <div class="accordion-item">
-        <h2 class="accordion-header" id="headingOne">
+        <div class="accordion-item">
+            <h2 class="accordion-header" id="headingOne">
+                <div class="d-flex justify-content-end">
+                    <button class="accordion-button collapsed w-auto"
+                            type="button"
+                            data-bs-toggle="collapse"
+                            data-bs-target="#collapseOne">
+                        New Leave Apply
+                    </button>
+                </div>
+            </h2>
 
-            <div class="d-flex justify-content-end">
-                <button class="accordion-button collapsed w-auto"
-                        type="button"
-                        data-bs-toggle="collapse"
-                        data-bs-target="#collapseOne">
-                     New Leave Apply
-                </button>
-            </div>
+            <div id="collapseOne" class="accordion-collapse collapse">
+                <div class="accordion-body">
 
-        </h2>
+                    <form id="leaveForm" class="p-3 border rounded bg-light">
+                        @Html.AntiForgeryToken()
 
-        <div id="collapseOne" class="accordion-collapse collapse">
-            <div class="accordion-body">
+                        <input type="hidden" id="EmployeeId" value="@employeeId" />
+                        <input type="hidden" id="LeaveId" value="0" />
 
-                <form id="leaveForm" class="p-3 border rounded bg-light">
-                    @Html.AntiForgeryToken()
-                    <input type="hidden" id="EmployeeId" value="@employeeId" />
-                    <input type="hidden" id="LeaveId" value="0" /> <!-- For edit mode -->
+                        <div class="row g-3">
 
-                    <div class="row g-3">
-                        <!-- Leave Type -->
-                        <div class="col-md-6">
-                            <label class="form-label fw-bold">Leave Type *</label>
-                            <select id="LeaveTypeId" class="form-select" required>
-                                <option value="">-- Select Leave Type --</option>
-                                @if (leaveTypes != null)
-                                {
-                                    foreach (var type in leaveTypes)
+                            <div class="col-md-6">
+                                <label class="form-label fw-bold">Leave Type *</label>
+                                <select id="LeaveTypeId" class="form-select" required>
+                                    <option value="">-- Select Leave Type --</option>
+                                    @foreach (var type in leaveTypes ?? new List<LeaveType>())
                                     {
                                         <option value="@type.LeaveTypeId">@type.LeaveName</option>
                                     }
-                                }
-                            </select>
-                        </div>
-
-                        <!-- Date Range -->
-                        <div class="col-md-6">
-                            <label class="form-label fw-bold">Date Range *</label>
-                            <div class="input-group">
-                                <input type="date" id="FromDate" class="form-control" required />
-                                <span class="input-group-text">to</span>
-                                <input type="date" id="ToDate" class="form-control" required />
+                                </select>
                             </div>
-                        </div>
 
-                        <!-- Total Days -->
-                        <div class="col-md-4">
-                            <label class="form-label fw-bold">Total Days</label>
-                            <input type="text" id="TotalDays" class="form-control" readonly value="0" />
-                        </div>
-
-                        <!-- Current Status (Visible in Edit Mode) -->
-                        <div class="col-md-4">
-                            <label class="form-label fw-bold">Status</label>
-                            <input type="text" id="CurrentStatus" class="form-control" readonly
-                                   style="display: none;" />
-                        </div>
-
-                        <!-- Leave ID (Visible in Edit Mode) -->
-                        <div class="col-md-4">
-                            <label class="form-label fw-bold">Leave ID</label>
-                            <input type="text" id="LeaveIdDisplay" class="form-control" readonly
-                                   style="display: none;" />
-                        </div>
-
-                        <!-- Reason -->
-                        <div class="col-12">
-                            <label class="form-label fw-bold">Reason *</label>
-                            <textarea id="Reason" class="form-control" rows="3"
-                                      placeholder="Enter reason for leave..." required></textarea>
-                        </div>
-
-                        <!-- Validation Errors -->
-                        <div class="col-12">
-                            <div id="validationErrors" class="alert alert-danger d-none"></div>
-                        </div>
-
-                        <!-- Action Buttons -->
-                        <div class="col-12">
-                            <div class="d-flex justify-content-end gap-2">
-                                <!-- Submit/Update Button -->
-                                <button type="submit" id="btnSubmit" class="btn btn-primary">
-                                    </i>Submit
-                                </button>
-
-                                <!-- Update Button (Visible in Edit Mode) -->
-                                <button type="button" id="btnUpdate" class="btn btn-warning"
-                                        style="display: none;">
-                                    <i class="fas fa-save me-2"></i>Update Leave
-                                </button>
-
-                                <!-- Cancel Edit Button (Visible in Edit Mode) -->
-                                <button type="button" id="btnCancelEdit" class="btn btn-outline-secondary"
-                                        style="display: none;">
-                                    <i class="fas fa-times me-2"></i>Cancel Edit
-                                </button>
-
-                                <!-- Reset Button -->
-                                <button type="reset" id="btnReset" class="btn btn-outline-secondary">
-                                    <i class="fas fa-redo me-2"></i>Reset
-                                </button>
+                            <div class="col-md-6">
+                                <label class="form-label fw-bold">Date Range *</label>
+                                <div class="input-group">
+                                    <input type="date" id="FromDate" class="form-control" required />
+                                    <span class="input-group-text">to</span>
+                                    <input type="date" id="ToDate" class="form-control" required />
+                                </div>
                             </div>
+
+                            <div class="col-md-4">
+                                <label class="form-label fw-bold">Total Days</label>
+                                <input type="text" id="TotalDays" class="form-control" readonly value="0" />
+                            </div>
+
+                            <div class="col-12">
+                                <label class="form-label fw-bold">Reason *</label>
+                                <textarea id="Reason" class="form-control" rows="3" required></textarea>
+                            </div>
+
+                            <div class="col-12">
+                                <div id="validationErrors" class="alert alert-danger d-none"></div>
+                            </div>
+
+                            <!-- Action Buttons -->
+                            <div class="col-12">
+                                <div class="d-flex justify-content-end gap-2">
+                                    <!-- Submit/Update Button -->
+                                    <button type="submit" id="btnSubmit" class="btn btn-primary">
+                                        <i class="fas fa-paper-plane me-2"></i>Submit
+                                    </button>
+
+                                    <!-- Update Button (Visible in Edit Mode) -->
+                                    <button type="button" id="btnUpdate" class="btn btn-warning"
+                                            style="display: none;">
+                                        <i class="fas fa-save me-2"></i>Update Leave
+                                    </button>
+
+                                    <!-- Cancel Edit Button (Visible in Edit Mode) -->
+                                    <button type="button" id="btnCancelEdit" class="btn btn-outline-secondary"
+                                            style="display: none;">
+                                        <i class="fas fa-times me-2"></i>Cancel Edit
+                                    </button>
+
+                                    <!-- Reset Button -->
+                                    <button type="reset" id="btnReset" class="btn btn-outline-secondary">
+                                        <i class="fas fa-redo me-2"></i>Reset
+                                    </button>
+                                </div>
+
+
                         </div>
-                    </div>
-                </form>
+                    </form>
 
-
+                </div>
             </div>
         </div>
-
     </div>
+}
 
-</div>
 
 
 
