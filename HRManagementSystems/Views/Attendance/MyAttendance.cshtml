@@ -4,6 +4,11 @@
     var employeeCode = ViewBag.EmployeeCode as string ?? "N/A";
     var userName = ViewBag.UserName as string ?? "User";
     var employeeId = ViewBag.EmployeeId as int? ?? 0;
+
+    // Get current month and year for filters
+    var currentMonth = DateTime.Now.Month;
+    var currentYear = DateTime.Now.Year;
+    var currentMonthName = new DateTime(currentYear, currentMonth, 1).ToString("MMMM");
 }
 
 <div class="container-fluid">
@@ -14,11 +19,11 @@
                 <i class="fas fa-calendar-check text-primary me-2"></i>My Attendance
             </h1>
             <p class="text-muted mb-0">
-                <strong>Employee:</strong> @userName | 
+                <strong>Employee:</strong> @userName |
                 <strong>Code:</strong> @employeeCode
             </p>
         </div>
-        
+
         <div class="btn-group">
             <button id="btnToday" class="btn btn-outline-primary active">Today</button>
             <button id="btnWeek" class="btn btn-outline-secondary">This Week</button>
@@ -66,7 +71,7 @@
         </div>
     </div>
 
-    <!-- Month Summary -->
+    <!-- Month Summary (Updated with AJAX) -->
     <div class="row mb-4">
         <div class="col-xl-3 col-md-6 mb-4">
             <div class="card border-left-success shadow h-100 py-2">
@@ -74,9 +79,14 @@
                     <div class="row no-gutters align-items-center">
                         <div class="col mr-2">
                             <div class="text-xs font-weight-bold text-success text-uppercase mb-1">
-                                Present Days
+                                Present Days (<span id="summaryMonth">@currentMonthName</span>)
                             </div>
-                            <div class="h5 mb-0 font-weight-bold text-gray-800" id="presentDays">0</div>
+                            <div class="h5 mb-0 font-weight-bold text-gray-800" id="presentDays">
+                                <span id="presentDaysValue">0</span>
+                            </div>
+                            <div class="mt-2">
+                                <small class="text-muted" id="presentDaysInfo"></small>
+                            </div>
                         </div>
                         <div class="col-auto">
                             <i class="fas fa-user-check fa-2x text-gray-300"></i>
@@ -92,9 +102,14 @@
                     <div class="row no-gutters align-items-center">
                         <div class="col mr-2">
                             <div class="text-xs font-weight-bold text-warning text-uppercase mb-1">
-                                Late Days
+                                Late Days (<span id="summaryMonth2">@currentMonthName</span>)
                             </div>
-                            <div class="h5 mb-0 font-weight-bold text-gray-800" id="lateDays">0</div>
+                            <div class="h5 mb-0 font-weight-bold text-gray-800" id="lateDays">
+                                <span id="lateDaysValue">0</span>
+                            </div>
+                            <div class="mt-2">
+                                <small class="text-muted" id="lateDaysInfo"></small>
+                            </div>
                         </div>
                         <div class="col-auto">
                             <i class="fas fa-clock fa-2x text-gray-300"></i>
@@ -110,9 +125,14 @@
                     <div class="row no-gutters align-items-center">
                         <div class="col mr-2">
                             <div class="text-xs font-weight-bold text-danger text-uppercase mb-1">
-                                Absent Days
+                                Absent Days (<span id="summaryMonth3">@currentMonthName</span>)
                             </div>
-                            <div class="h5 mb-0 font-weight-bold text-gray-800" id="absentDays">0</div>
+                            <div class="h5 mb-0 font-weight-bold text-gray-800" id="absentDays">
+                                <span id="absentDaysValue">0</span>
+                            </div>
+                            <div class="mt-2">
+                                <small class="text-muted" id="absentDaysInfo"></small>
+                            </div>
                         </div>
                         <div class="col-auto">
                             <i class="fas fa-user-times fa-2x text-gray-300"></i>
@@ -128,9 +148,14 @@
                     <div class="row no-gutters align-items-center">
                         <div class="col mr-2">
                             <div class="text-xs font-weight-bold text-primary text-uppercase mb-1">
-                                Working Hours
+                                Working Hours (<span id="summaryMonth4">@currentMonthName</span>)
                             </div>
-                            <div class="h5 mb-0 font-weight-bold text-gray-800" id="totalHours">0</div>
+                            <div class="h5 mb-0 font-weight-bold text-gray-800" id="totalHours">
+                                <span id="totalHoursValue">0</span>h
+                            </div>
+                            <div class="mt-2">
+                                <small class="text-muted" id="totalHoursInfo">Avg: 0h/day</small>
+                            </div>
                         </div>
                         <div class="col-auto">
                             <i class="fas fa-business-time fa-2x text-gray-300"></i>
@@ -146,27 +171,34 @@
         <div class="card-header py-3 d-flex justify-content-between align-items-center">
             <h6 class="m-0 font-weight-bold text-primary">Attendance History</h6>
             <div class="btn-group">
+                <!-- Month Filter -->
                 <select id="monthFilter" class="form-select form-select-sm">
-                    <option value="1">January</option>
-                    <option value="2">February</option>
-                    <option value="3">March</option>
-                    <option value="4">April</option>
-                    <option value="5">May</option>
-                    <option value="6">June</option>
-                    <option value="7">July</option>
-                    <option value="8">August</option>
-                    <option value="9">September</option>
-                    <option value="10">October</option>
-                    <option value="11">November</option>
-                    <option value="12">December</option>
-                </select>
-                <select id="yearFilter" class="form-select form-select-sm">
-                    @{
-                        var currentYear = ViewBag.CurrentYear ?? DateTime.Now.Year;
+                    @for (int month = 1; month <= 12; month++)
+                    {
+                        var monthName = new DateTime(currentYear, month, 1).ToString("MMMM");
+                        if (month == currentMonth)
+                        {
+                            <option value="@month" selected>@monthName</option>
+                        }
+                        else
+                        {
+                            <option value="@month">@monthName</option>
+                        }
                     }
+                </select>
+
+                <!-- Year Filter -->
+                <select id="yearFilter" class="form-select form-select-sm">
                     @for (int year = currentYear; year >= currentYear - 2; year--)
                     {
-                        <option value="@year" selected="@(year == currentYear)">@year</option>
+                        if (year == currentYear)
+                        {
+                            <option value="@year" selected>@year</option>
+                        }
+                        else
+                        {
+                            <option value="@year">@year</option>
+                        }
                     }
                 </select>
             </div>
@@ -186,14 +218,14 @@
                             <th>Remarks</th>
                         </tr>
                     </thead>
-                    <tbody>
+                    <tbody id="attendanceTableBody">
                         @if (Model != null && Model.Any())
                         {
                             // Group by date
                             var grouped = Model.GroupBy(a => a.PunchTime.Date)
-                                              .OrderByDescending(g => g.Key)
-                                              .Take(30); // Last 30 days
-                            
+                            .OrderByDescending(g => g.Key)
+                            .Take(30); // Last 30 days
+
                             foreach (var day in grouped)
                             {
                                 var inTime = day.FirstOrDefault(a => a.PunchType == "IN")?.PunchTime;
@@ -201,12 +233,12 @@
                                 var status = "Present";
                                 var lateBy = "";
                                 var workingHours = "0h 0m";
-                                
+
                                 if (inTime.HasValue && outTime.HasValue)
                                 {
                                     var hours = (outTime.Value - inTime.Value).TotalHours;
                                     workingHours = $"{(int)hours}h {(int)((hours - (int)hours) * 60)}m";
-                                    
+
                                     // Check late (after 9:30 AM)
                                     var lateThreshold = new DateTime(inTime.Value.Year, inTime.Value.Month, inTime.Value.Day, 9, 30, 0);
                                     if (inTime.Value > lateThreshold)
@@ -224,7 +256,7 @@
                                 {
                                     status = "Absent";
                                 }
-                                
+
                                 <tr>
                                     <td>@day.Key.ToString("dd-MMM-yyyy")</td>
                                     <td>@day.Key.ToString("ddd")</td>
@@ -322,15 +354,15 @@
                     <h6 class="font-weight-bold text-primary mb-3">Attendance Summary</h6>
                     <div class="row">
                         <div class="col-6">
-                            <small class="text-muted">This Month</small>
+                            <small class="text-muted">Attendance %</small>
                             <div class="progress mb-2" style="height: 10px;">
-                                <div class="progress-bar bg-success" role="progressbar" style="width: 75%"></div>
+                                <div class="progress-bar bg-success" role="progressbar" id="attendanceProgress" style="width: 0%"></div>
                             </div>
                         </div>
                         <div class="col-6">
                             <small class="text-muted">On Time %</small>
                             <div class="progress mb-2" style="height: 10px;">
-                                <div class="progress-bar bg-info" role="progressbar" style="width: 90%"></div>
+                                <div class="progress-bar bg-info" role="progressbar" id="ontimeProgress" style="width: 0%"></div>
                             </div>
                         </div>
                     </div>
@@ -373,7 +405,7 @@
                 </div>
                 <div class="mb-3">
                     <label class="form-label">Reason</label>
-                    <textarea id="regReason" class="form-control" rows="3" 
+                    <textarea id="regReason" class="form-control" rows="3"
                               placeholder="Reason for missing punch..."></textarea>
                 </div>
             </div>
@@ -387,97 +419,248 @@
 
 @section Scripts {
     <script>
+        // Global variables
+        var currentEmployeeId = @employeeId;
+        var currentMonth = @currentMonth;
+        var currentYear = @currentYear;
+
         $(document).ready(function() {
-            // Set current month
-            $('#monthFilter').val(@DateTime.Now.Month);
-            
+            // Set current month in filter
+            $('#monthFilter').val(currentMonth);
+
             // Load today's status
             loadTodayStatus();
-            
+
+            // Load monthly summary
+            loadMonthlySummary(currentMonth, currentYear);
+
             // Filter buttons
             $('#btnToday').click(function() {
                 setActiveFilter('today');
                 filterAttendance('today');
             });
-            
+
             $('#btnWeek').click(function() {
                 setActiveFilter('week');
                 filterAttendance('week');
             });
-            
+
             $('#btnMonth').click(function() {
                 setActiveFilter('month');
                 filterAttendance('month');
             });
-            
+
             // Month/Year filter change
             $('#monthFilter, #yearFilter').change(function() {
-                filterByMonthYear();
+                const month = $('#monthFilter').val();
+                const year = $('#yearFilter').val();
+                loadMonthlySummary(month, year);
             });
         });
-        
+
         function setActiveFilter(type) {
             $('#btnToday, #btnWeek, #btnMonth').removeClass('active').addClass('btn-outline-secondary');
             $('#btn' + type.charAt(0).toUpperCase() + type.slice(1)).removeClass('btn-outline-secondary').addClass('active');
         }
-        
+
         function loadTodayStatus() {
             $.ajax({
                 url: '@Url.Action("GetLastPunch", "Attendance")',
                 type: 'GET',
                 success: function(data) {
-                    if (data.success) {
-                        if (data.lastPunch) {
-                            $('#lastPunch').text(data.lastPunch);
-                            $('#firstPunch').text(data.lastPunch); // For demo, same value
-                            
-                            if (data.punchType === 'IN') {
-                                $('#statusBadge').removeClass('bg-secondary bg-success').addClass('bg-warning').text('Checked In');
-                                $('#missingPunchCard').removeClass('d-none');
-                            } else {
-                                $('#statusBadge').removeClass('bg-secondary bg-warning').addClass('bg-success').text('Checked Out');
-                                $('#missingPunchCard').addClass('d-none');
-                            }
+                    if (data.success && data.lastPunch) {
+                        $('#lastPunch').text(data.lastPunch);
+                        $('#firstPunch').text(data.lastPunch);
+
+                        if (data.punchType === 'IN') {
+                            $('#statusBadge').removeClass('bg-secondary bg-success')
+                                .addClass('bg-warning').text('Checked In');
+                            $('#missingPunchCard').removeClass('d-none');
+                        } else {
+                            $('#statusBadge').removeClass('bg-secondary bg-warning')
+                                .addClass('bg-success').text('Checked Out');
+                            $('#missingPunchCard').addClass('d-none');
                         }
+
+                        // Update working hours if we have both IN and OUT
+                        if (data.punchType === 'OUT') {
+                            // Calculate working hours for today
+                            calculateTodayWorkingHours();
+                        }
+                    }
+                },
+                error: function() {
+                    console.log('Error loading today status');
+                }
+            });
+        }
+
+        function loadMonthlySummary(month, year) {
+            // Update month name in cards
+            const monthNames = [
+                "January", "February", "March", "April", "May", "June",
+                "July", "August", "September", "October", "November", "December"
+            ];
+            const monthName = monthNames[month - 1];
+
+            $('#summaryMonth, #summaryMonth2, #summaryMonth3, #summaryMonth4').text(monthName);
+
+            // Show loading
+            $('#presentDaysValue').text('...');
+            $('#lateDaysValue').text('...');
+            $('#absentDaysValue').text('...');
+            $('#totalHoursValue').text('...');
+
+            // Call API
+            $.ajax({
+                url: '@Url.Action("GetMonthlySummary", "Attendance")',
+                type: 'GET',
+                data: {
+                    employeeId: currentEmployeeId,
+                    month: month,
+                    year: year
+                },
+                success: function(data) {
+                    if (data.success) {
+                        // Update values
+                        $('#presentDaysValue').text(data.presentDays);
+                        $('#lateDaysValue').text(data.lateDays);
+                        $('#absentDaysValue').text(data.absentDays);
+                        $('#totalHoursValue').text(data.totalHours);
+
+                        // Update info text
+                        const totalDays = data.presentDays + data.absentDays;
+                        if (totalDays > 0) {
+                            const attendancePercent = Math.round((data.presentDays / totalDays) * 100);
+                            $('#presentDaysInfo').text(`${attendancePercent}% attendance`);
+
+                            const ontimePercent = data.presentDays > 0 ?
+                                Math.round(((data.presentDays - data.lateDays) / data.presentDays) * 100) : 0;
+                            $('#lateDaysInfo').text(`${ontimePercent}% on time`);
+
+                            const avgHours = data.presentDays > 0 ?
+                                (data.totalHours / data.presentDays).toFixed(1) : 0;
+                            $('#totalHoursInfo').text(`Avg: ${avgHours}h/day`);
+
+                            // Update progress bars
+                            $('#attendanceProgress').css('width', attendancePercent + '%');
+                            $('#ontimeProgress').css('width', ontimePercent + '%');
+                        }
+
+                        $('#absentDaysInfo').text(totalDays > 0 ? `${totalDays} working days` : '');
+                    } else {
+                        // Show error
+                        $('#presentDaysValue').text('0');
+                        $('#lateDaysValue').text('0');
+                        $('#absentDaysValue').text('0');
+                        $('#totalHoursValue').text('0');
+                        console.log('Error loading summary:', data.message);
+                    }
+                },
+                error: function(xhr, status, error) {
+                    console.log('API Error:', error);
+                    $('#presentDaysValue').text('0');
+                    $('#lateDaysValue').text('0');
+                    $('#absentDaysValue').text('0');
+                    $('#totalHoursValue').text('0');
+                }
+            });
+        }
+
+        function calculateTodayWorkingHours() {
+            // This function would calculate working hours for today
+            // You need to implement this based on your IN/OUT records
+            $.ajax({
+                url: '@Url.Action("CalculateWorkingHours", "Attendance")',
+                type: 'GET',
+                data: {
+                    employeeId: currentEmployeeId,
+                    date: '@DateTime.Now.ToString("yyyy-MM-dd")'
+                },
+                success: function(data) {
+                    if (data.success) {
+                        const hours = Math.floor(data.hours);
+                        const minutes = Math.round((data.hours - hours) * 60);
+                        $('#workingHours').text(`${hours}h ${minutes}m`);
                     }
                 }
             });
         }
-        
+
         function filterAttendance(type) {
-            // Implement filter logic here
-            console.log('Filter by:', type);
+            // Implement filter logic based on type
+            let days = 0;
+            switch(type) {
+                case 'today':
+                    days = 1;
+                    break;
+                case 'week':
+                    days = 7;
+                    break;
+                case 'month':
+                    days = 30;
+                    break;
+            }
+
+            // Filter table rows (client-side filtering)
+            filterTableByDays(days);
         }
-        
-        function filterByMonthYear() {
-            const month = $('#monthFilter').val();
-            const year = $('#yearFilter').val();
-            
-            // Reload page with filter
-            window.location.href = '@Url.Action("MyAttendance")?month=' + month + '&year=' + year;
+
+        function filterTableByDays(days) {
+            const today = new Date();
+            const cutoffDate = new Date();
+            cutoffDate.setDate(today.getDate() - days);
+
+            $('#attendanceTableBody tr').each(function() {
+                const dateText = $(this).find('td:first').text();
+                const rowDate = parseDate(dateText);
+
+                if (rowDate >= cutoffDate) {
+                    $(this).show();
+                } else {
+                    $(this).hide();
+                }
+            });
         }
-        
+
+        function parseDate(dateStr) {
+            // Parse date from "dd-MMM-yyyy" format
+            const parts = dateStr.split('-');
+            const day = parseInt(parts[0]);
+            const month = getMonthNumber(parts[1]);
+            const year = parseInt(parts[2]);
+            return new Date(year, month, day);
+        }
+
+        function getMonthNumber(monthStr) {
+            const months = {
+                'Jan': 0, 'Feb': 1, 'Mar': 2, 'Apr': 3, 'May': 4, 'Jun': 5,
+                'Jul': 6, 'Aug': 7, 'Sep': 8, 'Oct': 9, 'Nov': 10, 'Dec': 11
+            };
+            return months[monthStr] || 0;
+        }
+
         function requestRegularization() {
             $('#regularizationModal').modal('show');
         }
-        
+
         function submitRegularization() {
             const date = $('#regDate').val();
             const inTime = $('#regInTime').val();
             const outTime = $('#regOutTime').val();
             const reason = $('#regReason').val();
-            
+
             if (!reason.trim()) {
                 alert('Please enter reason');
                 return;
             }
-            
+
             // Submit via AJAX
             $.ajax({
                 url: '@Url.Action("RegularizeAttendance", "Attendance")',
                 type: 'POST',
                 data: {
-                    employeeId: @employeeId,
+                    employeeId: currentEmployeeId,
                     date: date,
                     inTime: date + ' ' + inTime,
                     outTime: date + ' ' + outTime,
@@ -491,18 +674,22 @@
                     } else {
                         alert('Error: ' + response.message);
                     }
+                },
+                error: function() {
+                    alert('Error submitting request');
                 }
             });
         }
-        
+
         function refreshAttendance() {
-            location.reload();
+            loadTodayStatus();
+            loadMonthlySummary($('#monthFilter').val(), $('#yearFilter').val());
         }
-        
+
         function printAttendance() {
             window.print();
         }
-        
+
         // Auto refresh every 5 minutes
         setInterval(function() {
             loadTodayStatus();

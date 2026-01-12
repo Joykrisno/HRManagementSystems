@@ -311,8 +311,6 @@ namespace HRManagementSystems.Controllers
             }
         }
 
-
-         
         [HttpGet]
         public async Task<IActionResult> GetMonthlySummary(int employeeId, int month, int year)
         {
@@ -334,7 +332,31 @@ namespace HRManagementSystems.Controllers
                 return Json(new
                 {
                     success = false,
-                    message = "Error loading summary"
+                    message = ex.Message
+                });
+            }
+        }
+
+        [HttpGet]
+        public async Task<IActionResult> CalculateWorkingHours(int employeeId, string date)
+        {
+            try
+            {
+                var targetDate = DateTime.Parse(date);
+                var hours = await _attendanceService.CalculateWorkingHoursAsync(employeeId, targetDate);
+                return Json(new
+                {
+                    success = true,
+                    hours = hours
+                });
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Error calculating working hours");
+                return Json(new
+                {
+                    success = false,
+                    hours = 0
                 });
             }
         }
