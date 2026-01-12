@@ -1,0 +1,258 @@
+﻿@model HRManagementSystems.Service.Attendance.TodaySummary
+
+<div class="row">
+    <!-- Total Employees -->
+    <div class="col-xl-2 col-md-4 col-6 mb-4">
+        <div class="card border-left-primary shadow h-100 py-2">
+            <div class="card-body">
+                <div class="row no-gutters align-items-center">
+                    <div class="col mr-2">
+                        <div class="text-xs font-weight-bold text-primary text-uppercase mb-1">
+                            Total Employees
+                        </div>
+                        <div class="h5 mb-0 font-weight-bold text-gray-800">@Model.TotalEmployees</div>
+                    </div>
+                    <div class="col-auto">
+                        <i class="fas fa-users fa-2x text-gray-300"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Present Today -->
+    <div class="col-xl-2 col-md-4 col-6 mb-4">
+        <div class="card border-left-success shadow h-100 py-2">
+            <div class="card-body">
+                <div class="row no-gutters align-items-center">
+                    <div class="col mr-2">
+                        <div class="text-xs font-weight-bold text-success text-uppercase mb-1">
+                            Present Today
+                        </div>
+                        <div class="h5 mb-0 font-weight-bold text-gray-800">@Model.PresentToday</div>
+                        <div class="mt-1 text-xs">
+                            @if (Model.TotalEmployees > 0)
+                            {
+                                var percent = (Model.PresentToday * 100) / Model.TotalEmployees;
+                                <span class="text-success">@percent%</span>
+                            }
+                        </div>
+                    </div>
+                    <div class="col-auto">
+                        <i class="fas fa-user-check fa-2x text-gray-300"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Absent Today -->
+    <div class="col-xl-2 col-md-4 col-6 mb-4">
+        <div class="card border-left-danger shadow h-100 py-2">
+            <div class="card-body">
+                <div class="row no-gutters align-items-center">
+                    <div class="col mr-2">
+                        <div class="text-xs font-weight-bold text-danger text-uppercase mb-1">
+                            Absent Today
+                        </div>
+                        <div class="h5 mb-0 font-weight-bold text-gray-800">@Model.AbsentToday</div>
+                        <div class="mt-1 text-xs">
+                            @if (Model.TotalEmployees > 0)
+                            {
+                                var percent = (Model.AbsentToday * 100) / Model.TotalEmployees;
+                                <span class="text-danger">@percent%</span>
+                            }
+                        </div>
+                    </div>
+                    <div class="col-auto">
+                        <i class="fas fa-user-times fa-2x text-gray-300"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Late Today -->
+    <div class="col-xl-2 col-md-4 col-6 mb-4">
+        <div class="card border-left-warning shadow h-100 py-2">
+            <div class="card-body">
+                <div class="row no-gutters align-items-center">
+                    <div class="col mr-2">
+                        <div class="text-xs font-weight-bold text-warning text-uppercase mb-1">
+                            Late Today
+                        </div>
+                        <div class="h5 mb-0 font-weight-bold text-gray-800">@Model.LateToday</div>
+                        <div class="mt-1 text-xs">
+                            @if (Model.PresentToday > 0)
+                            {
+                                var percent = (Model.LateToday * 100) / Model.PresentToday;
+                                <span class="text-warning">@percent%</span>
+                            }
+                        </div>
+                    </div>
+                    <div class="col-auto">
+                        <i class="fas fa-clock fa-2x text-gray-300"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- On Leave -->
+    <div class="col-xl-2 col-md-4 col-6 mb-4">
+        <div class="card border-left-info shadow h-100 py-2">
+            <div class="card-body">
+                <div class="row no-gutters align-items-center">
+                    <div class="col mr-2">
+                        <div class="text-xs font-weight-bold text-info text-uppercase mb-1">
+                            On Leave
+                        </div>
+                        <div class="h5 mb-0 font-weight-bold text-gray-800">@Model.OnLeave</div>
+                    </div>
+                    <div class="col-auto">
+                        <i class="fas fa-umbrella-beach fa-2x text-gray-300"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Pending Regularization -->
+    <div class="col-xl-2 col-md-4 col-6 mb-4">
+        <div class="card border-left-secondary shadow h-100 py-2">
+            <div class="card-body">
+                <div class="row no-gutters align-items-center">
+                    <div class="col mr-2">
+                        <div class="text-xs font-weight-bold text-secondary text-uppercase mb-1">
+                            Pending Regularization
+                        </div>
+                        <div class="h5 mb-0 font-weight-bold text-gray-800">@Model.PendingRegularization</div>
+                    </div>
+                    <div class="col-auto">
+                        <i class="fas fa-edit fa-2x text-gray-300"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Progress Bar -->
+<div class="mb-4">
+    <h6 class="small font-weight-bold">
+        Today's Attendance Progress
+        <span class="float-right">@Model.PresentToday/@Model.TotalEmployees</span>
+    </h6>
+    <div class="progress mb-4">
+        @if (Model.TotalEmployees > 0)
+        {
+            var percent = (Model.PresentToday * 100) / Model.TotalEmployees;
+            <div class="progress-bar bg-success" role="progressbar"
+                 style="width: @percent%"
+                 aria-valuenow="@percent"
+                 aria-valuemin="0"
+                 aria-valuemax="100"></div>
+        }
+    </div>
+</div>
+
+<!-- Today's Stats -->
+<div class="row">
+    <div class="col-md-6">
+        <div class="card border-left-dark shadow h-100">
+            <div class="card-body">
+                <h6 class="font-weight-bold text-dark mb-3">
+                    <i class="fas fa-chart-pie me-2"></i>Today's Distribution
+                </h6>
+                <div class="chart-pie pt-4">
+                    <canvas id="todayPieChart"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-6">
+        <div class="card border-left-dark shadow h-100">
+            <div class="card-body">
+                <h6 class="font-weight-bold text-dark mb-3">
+                    <i class="fas fa-info-circle me-2"></i>Summary
+                </h6>
+                <div class="mt-3">
+                    <p><i class="fas fa-calendar-day text-primary me-2"></i>Date: @DateTime.Now.ToString("dddd, dd MMMM yyyy")</p>
+                    <p><i class="fas fa-building text-primary me-2"></i>Total Active Employees: @Model.TotalEmployees</p>
+                    <p><i class="fas fa-check-circle text-success me-2"></i>Present Employees: @Model.PresentToday</p>
+                    <p><i class="fas fa-times-circle text-danger me-2"></i>Absent Employees: @Model.AbsentToday</p>
+                    @if (Model.LateToday > 0)
+                    {
+                        <p class="text-warning">
+                            <i class="fas fa-exclamation-triangle me-2"></i>
+                            <strong>Note:</strong> @Model.LateToday employee(s) came late today
+                        </p>
+                    }
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        // Pie Chart for Today's Distribution
+        var ctx = document.getElementById('todayPieChart').getContext('2d');
+        var todayPieChart = new Chart(ctx, {
+            type: 'pie',
+            data: {
+                labels: ['Present', 'Absent', 'On Leave', 'Late'],
+                datasets: [{
+                    data: [
+                        @Model.PresentToday,
+                        @Model.AbsentToday,
+                        @Model.OnLeave,
+                        @Model.LateToday
+                    ],
+                    backgroundColor: [
+                        '#1cc88a', // Success - Present
+                        '#e74a3b', // Danger - Absent
+                        '#36b9cc', // Info - On Leave
+                        '#f6c23e'  // Warning - Late
+                    ],
+                    hoverBackgroundColor: [
+                        '#17a673',
+                        '#c0392b',
+                        '#2c9faf',
+                        '#dda20a'
+                    ],
+                    hoverBorderColor: "rgba(234, 236, 244, 1)",
+                }],
+            },
+            options: {
+                maintainAspectRatio: false,
+                tooltips: {
+                    backgroundColor: "rgb(255,255,255)",
+                    bodyFontColor: "#858796",
+                    borderColor: '#dddfeb',
+                    borderWidth: 1,
+                    xPadding: 15,
+                    yPadding: 15,
+                    displayColors: false,
+                    caretPadding: 10,
+                },
+                legend: {
+                    display: true,
+                    position: 'bottom'
+                },
+                cutoutPercentage: 0,
+            },
+        });
+
+        // Auto refresh every 2 minutes
+        setInterval(function() {
+            $.ajax({
+                url: '@Url.Action("TodaySummary", "Attendance")',
+                type: 'GET',
+                success: function(data) {
+                    $('#todaySummaryContainer').html(data);
+                }
+            });
+        }, 120000); // 2 minutes
+    </script>
+}

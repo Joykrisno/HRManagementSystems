@@ -127,7 +127,7 @@ namespace HRManagementSystems.Service.Attendance
                 // Apply filters
                 if (!string.IsNullOrEmpty(employeeCode))
                 {
-                    query = query.Where(a => a.EmployeeCode == employeeCode);
+                    query = query.Where(a => a.Employee.EmployeeCode == employeeCode);
                 }
 
                 if (fromDate.HasValue)
@@ -149,7 +149,7 @@ namespace HRManagementSystems.Service.Attendance
                     .GroupBy(a => new { a.EmployeeId, Date = a.PunchTime.Date })
                     .Select(g => new AttendanceReport
                     {
-                        EmployeeCode = g.First().EmployeeCode,
+                        EmployeeCode = g.First().Employee?.EmployeeCode ?? "N/A",
                         EmployeeName = g.First().Employee?.FullName ?? "N/A",
                         Date = g.Key.Date,
                         InTime = g.Where(x => x.PunchType == "IN").Min(x => (DateTime?)x.PunchTime),
@@ -172,6 +172,7 @@ namespace HRManagementSystems.Service.Attendance
                 throw;
             }
         }
+
 
         private int CalculateWorkingMinutes(List<Attendances> dailyAttendances)
         {
