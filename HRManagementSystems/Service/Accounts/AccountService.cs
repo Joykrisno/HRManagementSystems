@@ -1,5 +1,6 @@
 ﻿using HRManagementSystems.LeaveManagementDBContext;
 using HRManagementSystems.Models;
+using Microsoft.EntityFrameworkCore;
 
 namespace HRManagementSystems.Service.Accounts
 {
@@ -15,10 +16,12 @@ namespace HRManagementSystems.Service.Accounts
         public User? Login(string username, string password)
         {
             return _context.Users
-                .FirstOrDefault(x =>
-                    x.UserName == username &&
-                    x.PasswordHash == password &&
-                    x.IsActive);
+                .Include(u => u.Employee)
+                .Where(u => u.IsActive)
+                .FirstOrDefault(u =>
+                    u.UserName == username &&
+                    u.PasswordHash == password);
         }
+
     }
 }

@@ -34,8 +34,9 @@ namespace HRManagementSystems.Controllers
             HttpContext.Session.SetInt32("UserId", user.UserId);
             HttpContext.Session.SetString("UserRole", user.Role);
             HttpContext.Session.SetString("UserName", user.UserName);
-            HttpContext.Session.SetInt32("EmployeeId", user.EmployeeId);
-          //  HttpContext.Session.SetString("EmployeeCode", user.Employee.EmployeeCode); // Temporary
+            HttpContext.Session.SetString("EmployeeId", user.EmployeeId.ToString());
+            HttpContext.Session.SetString("EmployeeCode", user.Employee.EmployeeCode);
+
 
 
             return RedirectToAction("Index", "Home");

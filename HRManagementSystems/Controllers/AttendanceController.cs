@@ -57,7 +57,7 @@ namespace HRManagementSystems.Controllers
             }
         }
 
-        // GET: Attendance/MyAttendance (Employee View)
+ 
         public async Task<IActionResult> MyAttendance()
         {
             try
@@ -69,7 +69,14 @@ namespace HRManagementSystems.Controllers
                 }
 
                 ViewBag.EmployeeId = Convert.ToInt32(employeeId);
-                ViewBag.EmployeeCode = HttpContext.Session.GetString("EmployeeCode");
+                var employeeCode = HttpContext.Session.GetString("EmployeeCode");
+                if (string.IsNullOrEmpty(employeeCode))
+                {
+                    _logger.LogWarning("EmployeeCode session is empty");
+                    employeeCode = "N/A";
+                }
+
+                ViewBag.EmployeeCode = employeeCode;
                 ViewBag.UserName = HttpContext.Session.GetString("UserName");
 
                 var attendance = await _attendanceService.GetAttendanceByEmployeeAsync(Convert.ToInt32(employeeId));
@@ -82,6 +89,7 @@ namespace HRManagementSystems.Controllers
                 return View(new List<HRManagementSystems.Models.Attendances>());
             }
         }
+
 
         // GET: Attendance/Report (Admin Report with filters)
         public async Task<IActionResult> Report(string? employeeCode, DateTime? fromDate, DateTime? toDate)
