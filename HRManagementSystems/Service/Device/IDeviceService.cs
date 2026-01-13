@@ -2,11 +2,8 @@
 {
     public interface IDeviceService
     {
-        // Device থেকে data fetch করবে
-        Task<List<DeviceAttendanceDto>> GetAttendanceFromDeviceAsync();
-
-        // Fetch করা data DB তে insert করবে
-        Task<int> SyncAttendanceToDatabaseAsync();
+        // Task<int> SyncAttendanceAsync(string deviceIp, int port, int deviceId);
+        Task<int> SyncAttendanceAsync();
     }
 
     public class DeviceAttendanceDto

@@ -12,25 +12,10 @@ namespace HRManagementSystems.Controllers
             _deviceService = deviceService;
         }
 
-        public IActionResult Index()
-        {
-            return View();
-        }
-
-        [HttpPost]
         public async Task<IActionResult> Sync()
         {
-            try
-            {
-                int synced = await _deviceService.SyncAttendanceToDatabaseAsync();
-                TempData["Success"] = $"{synced} attendance records synced successfully!";
-            }
-            catch (Exception ex)
-            {
-                TempData["Error"] = "Sync failed: " + ex.Message;
-            }
-
-            return RedirectToAction("Index");
+            int count = await _deviceService.SyncAttendanceAsync();
+            return Content($"✅ Attendance synced: {count}");
         }
     }
 }
