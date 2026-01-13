@@ -1,0 +1,18 @@
+﻿@{
+    ViewData["Title"] = "Device Management";
+}
+
+<h3>Device Management</h3>
+
+<form asp-action="Sync" method="post">
+    <button type="submit" class="btn btn-primary">Sync Attendance from Device</button>
+</form>
+
+@if (TempData["Success"] != null)
+{
+    <div class="alert alert-success mt-2">@TempData["Success"]</div>
+}
+@if (TempData["Error"] != null)
+{
+    <div class="alert alert-danger mt-2">@TempData["Error"]</div>
+}

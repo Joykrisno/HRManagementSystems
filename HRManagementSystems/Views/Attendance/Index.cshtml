@@ -18,9 +18,9 @@
         @if (isAdmin)
         {
             <div class="btn-group">
-                <a href="@Url.Action("Sync")" class="btn btn-outline-primary">
-                    <i class="fas fa-sync-alt me-2"></i>Sync Device
-                </a>
+                <button onclick="syncDevice()" class="btn btn-success">
+                    <i class="fas fa-sync-alt"></i> Sync From ZKTeco Device
+                </button>
                 <a href="@Url.Action("ManualEntry")" class="btn btn-outline-success">
                     <i class="fas fa-plus me-2"></i>Manual Entry
                 </a>
@@ -339,5 +339,15 @@
             a.download = 'Attendance_Report_' + new Date().toISOString().split('T')[0] + '.xls';
             a.click();
         }
+
+         function syncDevice() {
+            if (confirm('Sync attendance from ZKTeco device?')) {
+                $.post('@Url.Action("SyncFromDevice", "Attendance")', function() {
+                    alert('Sync completed!');
+                    location.reload();
+                });
+            }
+        }
+
     </script>
 }

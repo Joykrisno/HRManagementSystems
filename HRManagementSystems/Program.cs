@@ -2,6 +2,7 @@ using HRManagementSystems.LeaveManagementDBContext;
 using HRManagementSystems.Service.Accounts;
 using HRManagementSystems.Service.Attendance;
 using HRManagementSystems.Service.Dashboard;
+using HRManagementSystems.Service.Device;
 using HRManagementSystems.Service.EmployeeService;
 using HRManagementSystems.Service.LeaveApply;
 using Microsoft.EntityFrameworkCore;
@@ -37,6 +38,10 @@ namespace HRManagementSystems
             // Add this to your Program.cs
             builder.Services.AddScoped<IDashboardService, DashboardService>();
             builder.Services.AddScoped<IAttendanceService, AttendanceService>();
+           
+           // builder.Services.AddScoped<ZktecoSyncService>();
+            builder.Services.AddScoped<IDeviceService, ZktecoSyncService>();
+
 
             var app = builder.Build();
 
