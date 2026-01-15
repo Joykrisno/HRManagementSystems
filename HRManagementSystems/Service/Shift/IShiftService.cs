@@ -1,0 +1,40 @@
+﻿using HRManagementSystems.Models;
+using System;
+using System.Collections.Generic;
+using System.Threading.Tasks;
+
+namespace HRManagementSystems.Service.Shift
+{
+    public interface IShiftService
+    {
+        // ================= SHIFT CRUD =================
+        Task<List<Models.Shift>> GetAllShiftsAsync();
+        Task<Models.Shift?> GetShiftByIdAsync(int shiftId);
+        Task<bool> CreateShiftAsync(Models.Shift shift);
+        Task<bool> UpdateShiftAsync(Models.Shift shift);
+        Task<bool> DeleteShiftAsync(int shiftId);
+        Task<bool> ToggleShiftStatusAsync(int shiftId);
+
+        // ================= EMPLOYEE SHIFT =================
+        Task<List<EmployeeShift>> GetEmployeeShiftsAsync(int employeeId);
+        Task<EmployeeShift?> GetCurrentEmployeeShiftAsync(int employeeId);
+        Task<bool> AssignShiftToEmployeeAsync(EmployeeShift employeeShift);
+        Task<bool> UpdateEmployeeShiftAsync(EmployeeShift employeeShift);
+        Task<bool> RemoveEmployeeShiftAsync(int employeeShiftId);
+        Task<bool> ChangeEmployeeShiftAsync(int employeeId, int newShiftId, DateTime effectiveFrom);
+
+        // ================= CALCULATIONS =================
+        Task<Models.Shift?> GetCurrentShiftAsync(int employeeId);
+        Task<bool> IsEmployeeLateAsync(int employeeId, DateTime punchTime);
+        Task<bool> IsEmployeeEarlyOutAsync(int employeeId, DateTime punchTime);
+        Task<TimeSpan> CalculateWorkingHoursAsync(DateTime inTime, DateTime outTime);
+        Task<TimeSpan> CalculateOvertimeAsync(int employeeId, DateTime inTime, DateTime outTime);
+        Task<TimeSpan> CalculateLateTimeAsync(int employeeId, DateTime punchTime);
+        Task<TimeSpan> CalculateEarlyOutTimeAsync(int employeeId, DateTime punchTime);
+
+        // ================= REPORTS =================
+        Task<List<EmployeeShift>> GetEmployeesByShiftAsync(int shiftId);
+        Task<int> GetShiftEmployeeCountAsync(int shiftId);
+        Task<List<ShiftSummary>> GetShiftSummaryReportAsync(DateTime fromDate, DateTime toDate);
+    }
+}

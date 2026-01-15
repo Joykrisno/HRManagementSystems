@@ -1,0 +1,194 @@
+﻿@model List<HRManagementSystems.Models.Shift>
+
+@{
+    ViewData["Title"] = "Shift Management";
+    var role = ViewBag.Role as string;
+    var isAdmin = role == "Admin";
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h4 class="mb-0">Shift Management</h4>
+
+    
+        <button class="btn btn-primary btn-sm" onclick="openShiftModal()">
+            <i class="fas fa-plus"></i>
+        </button>
+  
+</div>
+
+<table class="table table-bordered table-hover">
+    <thead class="table-light">
+        <tr>
+            <th>Shift Name</th>
+            <th>Code</th>
+            <th>Time</th>
+            <th>Grace</th>
+            <th>Status</th>
+            
+                <th style="width:180px;">Actions</th>
+           
+        </tr>
+    </thead>
+    <tbody>
+        @foreach (var shift in Model)
+        {
+            <tr>
+                <td>@shift.ShiftName</td>
+                <td>@shift.ShiftCode</td>
+                <td>@shift.StartTime.ToString(@"hh\:mm") - @shift.EndTime.ToString(@"hh\:mm")</td>
+                <td>@shift.GraceIn / @shift.GraceOut min</td>
+                <td>
+                    <span class="badge @(shift.IsActive ? "bg-success" : "bg-danger")">
+                        @(shift.IsActive ? "Active" : "Inactive")
+                    </span>
+                </td>
+
+             
+                    <td>
+                        <button class="btn btn-sm btn-warning"
+                                onclick="editShift(@shift.ShiftId)">
+                            Edit
+                        </button>
+
+                        <button class="btn btn-sm btn-danger"
+                                onclick="deleteShift(@shift.ShiftId)">
+                            Delete
+                        </button>
+                    </td>
+              
+            </tr>
+        }
+    </tbody>
+</table>
+
+<!-- ================= MODAL ================= -->
+<div class="modal fade" id="shiftModal" tabindex="-1" data-bs-backdrop="static" data-bs-keyboard="false">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="shiftModalTitle">Add Shift</h5>
+                <button class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+
+            <form id="shiftForm">
+                <div class="modal-body">
+
+                    <input type="hidden" id="ShiftId" />
+
+                    <div class="mb-2">
+                        <label class="form-label">Shift Name</label>
+                        <input type="text" id="ShiftName" class="form-control" required />
+                    </div>
+
+                    <div class="mb-2">
+                        <label class="form-label">Shift Code</label>
+                        <input type="text" id="ShiftCode" class="form-control" required />
+                    </div>
+
+                    <div class="row">
+                        <div class="col-md-6 mb-2">
+                            <label class="form-label">Start Time</label>
+                            <input type="time" id="StartTime" class="form-control" required />
+                        </div>
+                        <div class="col-md-6 mb-2">
+                            <label class="form-label">End Time</label>
+                            <input type="time" id="EndTime" class="form-control" required />
+                        </div>
+                    </div>
+
+                    <div class="row">
+                        <div class="col-md-6 mb-2">
+                            <label class="form-label">Grace In (min)</label>
+                            <input type="number" id="GraceIn" class="form-control" value="0" />
+                        </div>
+                        <div class="col-md-6 mb-2">
+                            <label class="form-label">Grace Out (min)</label>
+                            <input type="number" id="GraceOut" class="form-control" value="0" />
+                        </div>
+                    </div>
+
+                </div>
+
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" id="btnSaveShift" class="btn btn-primary">Save</button>
+
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        let shiftModal = new bootstrap.Modal(document.getElementById('shiftModal'));
+
+        function openShiftModal() {
+            $('#shiftForm')[0].reset();
+            $('#ShiftId').val('');
+            $('#shiftModalTitle').text('Add Shift');
+            $('#btnSaveShift').text('Save');
+            shiftModal.show();
+        }
+
+        function editShift(id) {
+            $.get('/Shift/GetShiftById?id=' + id, function (res) {
+                $('#ShiftId').val(res.shiftId);
+                $('#ShiftName').val(res.shiftName);
+                $('#ShiftCode').val(res.shiftCode);
+                $('#StartTime').val(res.startTime);
+                $('#EndTime').val(res.endTime);
+                $('#GraceIn').val(res.graceIn);
+                $('#GraceOut').val(res.graceOut);
+
+                $('#shiftModalTitle').text('Edit Shift');
+                 $('#btnSaveShift').text('Update');
+                shiftModal.show();
+            });
+        }
+
+        $('#shiftForm').submit(function (e) {
+            e.preventDefault();
+
+            let data = {
+                ShiftId: $('#ShiftId').val(),
+                ShiftName: $('#ShiftName').val(),
+                ShiftCode: $('#ShiftCode').val(),
+                StartTime: $('#StartTime').val(),
+                EndTime: $('#EndTime').val(),
+                GraceIn: $('#GraceIn').val(),
+                GraceOut: $('#GraceOut').val()
+            };
+
+            $.post('/Shift/Save', data, function (res) {
+                if (res.success) {
+                    toastr.success(res.message);
+                    setTimeout(() => location.reload(), 800);
+                } else {
+                    toastr.error(res.message);
+                }
+            });
+        });
+
+        function deleteShift(id) {
+            Swal.fire({
+                title: 'Are you sure?',
+                text: 'This shift will be deleted!',
+                icon: 'warning',
+                showCancelButton: true,
+                confirmButtonText: 'Yes, delete it!'
+            }).then((result) => {
+                if (result.isConfirmed) {
+                    $.post('/Shift/Delete', { id: id }, function (res) {
+                        if (res.success) {
+                            toastr.success('Shift deleted successfully');
+                            setTimeout(() => location.reload(), 800);
+                        } else {
+                            toastr.error('Delete failed');
+                        }
+                    });
+                }
+            });
+        }
+    </script>
+}
