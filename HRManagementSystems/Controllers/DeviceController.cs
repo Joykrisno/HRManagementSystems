@@ -15,7 +15,7 @@ namespace HRManagementSystems.Controllers
         public async Task<IActionResult> Sync()
         {
             int count = await _deviceService.SyncAttendanceAsync();
-            return Content($"✅ Attendance synced: {count}");
+            return Content("Attendance synced successfully");
         }
     }
 }

@@ -93,6 +93,7 @@ namespace HRManagementSystems.Service.Device
                         PunchTime = punchTime,
                         PunchType = inOutMode == 0 ? "IN" : "OUT",
                         DeviceId = DeviceId,
+                        Remarks = "Office punch in from main device",
                         CreatedDate = DateTime.Now
                     });
 
