@@ -23,6 +23,8 @@ namespace HRManagementSystems.Controllers
         {
             try
             {
+                var role = HttpContext.Session.GetString("UserRole");               
+                ViewBag.Role = role;
                 var shifts = await _shiftService.GetAllShiftsAsync();
                 return View(shifts);
             }
