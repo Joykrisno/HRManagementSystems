@@ -1,4 +1,5 @@
-﻿using HRManagementSystems.Service.Attendance;
+﻿using HRManagementSystems.Models;
+using HRManagementSystems.Service.Attendance;
 using Microsoft.AspNetCore.Mvc;
 using System.Security.Claims;
 using System.Threading.Tasks;
@@ -37,6 +38,9 @@ namespace HRManagementSystems.Controllers
                 ViewBag.EmployeeCode = employeeCode;
                 ViewBag.UserName = HttpContext.Session.GetString("UserName");
 
+                // Get TodaySummary for stats
+                var todaySummary = await _attendanceService.GetTodaySummaryAsync();
+                ViewBag.TodaySummary = todaySummary;
                 // Admin sees all, Employee sees only their own
                 if (role == "Admin")
                 {

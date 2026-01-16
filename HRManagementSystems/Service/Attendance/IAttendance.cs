@@ -55,16 +55,6 @@ namespace HRManagementSystems.Service.Attendance
         public string? Remarks { get; set; }
     }
 
-    public class TodaySummary
-    {
-        public int TotalEmployees { get; set; }
-        public int PresentToday { get; set; }
-        public int AbsentToday { get; set; }
-        public int LateToday { get; set; }
-        public int OnLeave { get; set; }
-        public int PendingRegularization { get; set; }
-    }
-
     public class AttendanceSummary
     {
         public int EmployeeId { get; set; }

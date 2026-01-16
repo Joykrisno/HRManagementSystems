@@ -250,8 +250,8 @@ namespace HRManagementSystems.Service.Attendance
                     PresentToday = presentCount,
                     AbsentToday = employees - presentCount,
                     LateToday = lateCount,
-                    OnLeave = 0, // You can add leave check here
-                    PendingRegularization = 0 // Add if you have regularization requests
+                    OnLeave = 0,
+                    PendingRegularization = 0
                 };
             }
             catch (Exception ex)
