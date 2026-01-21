@@ -1,5 +1,6 @@
 ﻿using HRManagementSystems.LeaveManagementDBContext;
 using HRManagementSystems.Models;
+using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
 using System;
 using System.Collections.Generic;
@@ -233,16 +234,45 @@ namespace HRManagementSystems.Service.LeaveApply
         {
             try
             {
-                return await _context.Employees
-                    .Where(e => e.IsActive)
-                    .OrderBy(e => e.FullName)
-                    .ToListAsync();
+                var employees = new List<Employee>();
+                var sql = @"SELECT EmployeeId, EmployeeCode, FullName, Department, Designation, Email, Phone, JoinDate, IsActive, CreatedDate
+                    FROM Employees
+                    WHERE IsActive = 1";
+
+                using (var conn = new SqlConnection(_context.Database.GetConnectionString()))
+                using (var cmd = new SqlCommand(sql, conn))
+                {
+                    await conn.OpenAsync();
+                    using (var reader = await cmd.ExecuteReaderAsync())
+                    {
+                        while (await reader.ReadAsync())
+                        {
+                            employees.Add(new Employee
+                            {
+                                EmployeeId = reader["EmployeeId"] != DBNull.Value ? Convert.ToInt32(reader["EmployeeId"]) : 0,
+                                EmployeeCode = reader["EmployeeCode"]?.ToString() ?? string.Empty,
+                                FullName = reader["FullName"]?.ToString() ?? string.Empty,
+                                Department = reader["Department"]?.ToString() ?? string.Empty,
+                                Designation = reader["Designation"]?.ToString() ?? string.Empty,
+                                Email = reader["Email"]?.ToString() ?? string.Empty,
+                                Phone = reader["Phone"]?.ToString() ?? string.Empty,
+                                JoinDate = reader["JoinDate"] == DBNull.Value ? null : (DateTime?)reader["JoinDate"],
+                                IsActive = reader["IsActive"] != DBNull.Value && Convert.ToBoolean(reader["IsActive"]),
+                                CreatedDate = reader["CreatedDate"] == DBNull.Value ? DateTime.Now : Convert.ToDateTime(reader["CreatedDate"])
+                            });
+                        }
+                    }
+                }
+
+                return employees;
             }
             catch (Exception)
             {
                 return new List<Employee>();
             }
         }
+
+
 
         // Get all leave balances for a given year
         public async Task<List<LeaveBalance>> GetAllLeaveBalancesAsync(int year)
@@ -274,21 +304,28 @@ namespace HRManagementSystems.Service.LeaveApply
 
                 if (existing != null)
                 {
+                    // Update total days & remaining days
                     existing.TotalDays = leaveBalance.TotalDays;
+                    existing.RemainingDays = existing.TotalDays - existing.UsedDays;
                 }
                 else
                 {
+                    // New record: UsedDays = 0, RemainingDays = TotalDays
+                    leaveBalance.UsedDays = 0;
+                    leaveBalance.RemainingDays = leaveBalance.TotalDays;
                     _context.LeaveBalances.Add(leaveBalance);
                 }
 
                 await _context.SaveChangesAsync();
                 return true;
             }
-            catch (Exception)
+            catch (Exception ex)
             {
+                
                 return false;
             }
         }
+
 
 
     }
