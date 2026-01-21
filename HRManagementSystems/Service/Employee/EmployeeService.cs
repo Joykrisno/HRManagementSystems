@@ -18,7 +18,7 @@ namespace HRManagementSystems.Service.EmployeeService
         public List<Employee> GetAll()
         {
             var employees = new List<Employee>();
-            var sql = @"SELECT EmployeeCode, FullName, Department, Designation, Email, Phone, JoinDate, IsActive, CreatedDate
+            var sql = @"SELECT EmployeeCode,EmployeeId, FullName, Department, Designation, Email, Phone, JoinDate, IsActive, CreatedDate
                 FROM Employees
                 WHERE IsActive = 1";
 
@@ -32,6 +32,7 @@ namespace HRManagementSystems.Service.EmployeeService
                     {
                         employees.Add(new Employee
                         {
+                            EmployeeId = Convert.ToInt32(reader["EmployeeId"]),
                             EmployeeCode = reader["EmployeeCode"]?.ToString() ?? string.Empty,
                             FullName = reader["FullName"]?.ToString() ?? string.Empty,
                             Department = reader["Department"]?.ToString(),
