@@ -213,5 +213,20 @@ namespace HRManagementSystems.Service.LeaveApply
                 return false;
             }
         }
+
+        public async Task<bool> AddLeaveTypeAsync(LeaveType leaveType)
+        {
+            try
+            {
+                _context.LeaveTypes.Add(leaveType);
+                await _context.SaveChangesAsync();
+                return true;
+            }
+            catch (Exception)
+            {
+                return false;
+            }
+        }
+
     }
 }

@@ -56,6 +56,81 @@ namespace HRManagementSystems.Controllers
             }
         }
 
+        public async Task<IActionResult> MyLeave()
+        {
+            // Check Login
+            var userId = HttpContext.Session.GetInt32("UserId");
+            var role = HttpContext.Session.GetString("UserRole");
+
+            if (userId == null || string.IsNullOrEmpty(role))
+                return RedirectToAction("Index", "Account");
+
+            // Admin is not allowed to see My Leave
+            if (role == "Admin")
+                return RedirectToAction("Index"); // or Dashboard
+
+            var employeeId = userId.Value;
+
+            // Get only logged-in employee leave
+            var leaves = await _leaveService.GetEmployeeLeavesAsync(employeeId);
+
+            // Dashboard Summary
+            ViewBag.TotalLeave = leaves.Count;
+            ViewBag.Pending = leaves.Count(x => x.Status == "Pending");
+            ViewBag.Approved = leaves.Count(x => x.Status == "Approved");
+            ViewBag.Rejected = leaves.Count(x => x.Status == "Rejected");
+
+            return View(leaves);
+        }
+
+        // GET: Leave Type Add Page (Admin only)
+        [HttpGet]
+        public IActionResult LeaveTypeAdd()
+        {
+            var role = HttpContext.Session.GetString("UserRole");
+            if (role != "Admin")
+                return RedirectToAction("Index", "Account"); // Restrict non-admin
+
+            return View();
+        }
+
+        // POST: Leave Type Insert (Admin only)
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> LeaveTypeAdd(LeaveType model)
+        {
+            var role = HttpContext.Session.GetString("UserRole");
+            if (role != "Admin")
+                return RedirectToAction("Index", "Account");
+
+            if (!ModelState.IsValid)
+            {
+                return View(model); // Show validation errors
+            }
+
+            var leaveType = new LeaveType
+            {
+                LeaveName = model.LeaveName,
+                TotalDays = model.TotalDays,
+                IsActive = true // Always active by default
+            };
+
+            var result = await _leaveService.AddLeaveTypeAsync(leaveType);
+
+            if (result)
+            {
+                TempData["Success"] = "Leave Type added successfully!";
+                return RedirectToAction("LeaveTypeAdd"); // Refresh page after save
+            }
+            else
+            {
+                TempData["Error"] = "Failed to add Leave Type";
+                return View(model);
+            }
+        }
+
+
+
         // POST: Apply Leave
         [HttpPost]
         public async Task<IActionResult> ApplyLeave(

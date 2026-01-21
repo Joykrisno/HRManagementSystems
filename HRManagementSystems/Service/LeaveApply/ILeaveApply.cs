@@ -7,6 +7,8 @@ namespace HRManagementSystems.Service.LeaveApply
     public interface ILeaveApply
     {
         Task<List<LeaveType>> GetLeaveTypesAsync();
+        Task<bool> AddLeaveTypeAsync(LeaveType leaveType);
+
         Task<List<LeaveBalance>> GetLeaveBalancesAsync(int employeeId);
         Task<List<Models.LeaveApply>> GetAllLeavesAsync();
         Task<List<Models.LeaveApply>> GetEmployeeLeavesAsync(int employeeId);
