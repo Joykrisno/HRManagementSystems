@@ -6,6 +6,7 @@ using HRManagementSystems.Service.Device;
 using HRManagementSystems.Service.EmployeeService;
 using HRManagementSystems.Service.LeaveApply;
 using HRManagementSystems.Service.Shift;
+using HRManagementSystems.Service.UserManagement;
 using Microsoft.EntityFrameworkCore;
 
 namespace HRManagementSystems
@@ -44,6 +45,7 @@ namespace HRManagementSystems
             builder.Services.AddScoped<IDeviceService, ZktecoSyncService>();
             // Program.cs
             builder.Services.AddScoped<IShiftService, ShiftService>();
+            builder.Services.AddScoped<IUserService, UserService>();
 
             var app = builder.Build();
 
