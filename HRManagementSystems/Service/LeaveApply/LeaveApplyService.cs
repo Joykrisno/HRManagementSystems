@@ -228,5 +228,68 @@ namespace HRManagementSystems.Service.LeaveApply
             }
         }
 
+        // Get all active employees
+        public async Task<List<Employee>> GetAllEmployeesAsync()
+        {
+            try
+            {
+                return await _context.Employees
+                    .Where(e => e.IsActive)
+                    .OrderBy(e => e.FullName)
+                    .ToListAsync();
+            }
+            catch (Exception)
+            {
+                return new List<Employee>();
+            }
+        }
+
+        // Get all leave balances for a given year
+        public async Task<List<LeaveBalance>> GetAllLeaveBalancesAsync(int year)
+        {
+            try
+            {
+                return await _context.LeaveBalances
+                    .Include(lb => lb.Employee)
+                    .Include(lb => lb.LeaveType)
+                    .Where(lb => lb.LeaveYear == year)
+                    .OrderBy(lb => lb.Employee.FullName)
+                    .ToListAsync();
+            }
+            catch (Exception)
+            {
+                return new List<LeaveBalance>();
+            }
+        }
+
+        // Add or update leave balance
+        public async Task<bool> AddOrUpdateLeaveBalanceAsync(LeaveBalance leaveBalance)
+        {
+            try
+            {
+                var existing = await _context.LeaveBalances
+                    .FirstOrDefaultAsync(lb => lb.EmployeeId == leaveBalance.EmployeeId
+                                               && lb.LeaveTypeId == leaveBalance.LeaveTypeId
+                                               && lb.LeaveYear == leaveBalance.LeaveYear);
+
+                if (existing != null)
+                {
+                    existing.TotalDays = leaveBalance.TotalDays;
+                }
+                else
+                {
+                    _context.LeaveBalances.Add(leaveBalance);
+                }
+
+                await _context.SaveChangesAsync();
+                return true;
+            }
+            catch (Exception)
+            {
+                return false;
+            }
+        }
+
+
     }
 }
