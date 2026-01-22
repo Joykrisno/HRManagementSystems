@@ -1,84 +1,147 @@
-﻿@model HRManagementSystems.Models.LeaveType
-
-@{
-    ViewData["Title"] = "Add Leave Type";
+﻿@{
+    ViewData["Title"] = "Leave Types";
 }
 
-<div class="row justify-content-center">
-    <div class="col-md-6">
-
+<div class="row">
+    <div class="col-md-12">
         <div class="card shadow-sm">
-            <div class="card-header bg-primary text-white">
-                <h5 class="mb-0">
-                    <i class="fas fa-plus-circle me-2"></i>Add Leave Type
-                </h5>
+
+            <!-- Card Header -->
+            <div class="card-header bg-white d-flex justify-content-between align-items-center">
+                <h4 class="fw-bold text-secondary mb-0">
+                    <i class="fas fa-calendar-alt me-2"></i> Leave Types
+                </h4>
+
+                <button class="btn btn-success"
+                        data-bs-toggle="modal"
+                        data-bs-target="#leaveTypeModal">
+                    <i class="fas fa-plus-circle me-1"></i> Add Leave Type
+                </button>
             </div>
 
+            <!-- Card Body -->
             <div class="card-body">
+                <table class="table table-bordered table-striped mb-0" id="leaveTypeTbl">
+                    <thead class="table-light">
+                        <tr>
+                            <th style="width:60px;">#</th>
+                            <th>Leave Name</th>
+                            <th>Total Days</th>
+                            <th>Status</th>
+                        </tr>
+                    </thead>
+                    <tbody></tbody>
+                </table>
+            </div>
 
-                <form asp-action="LeaveTypeAdd" method="post">
-                    @Html.AntiForgeryToken()
+        </div>
+    </div>
+</div>
 
+
+<!-- Add Leave Type Modal -->
+<div class="modal fade" id="leaveTypeModal" tabindex="-1" data-bs-backdrop="static">
+    <div class="modal-dialog">
+        <div class="modal-content">
+
+            <div class="modal-header bg-success text-white">
+                <h5 class="modal-title">
+                    <i class="fas fa-plus-circle me-1"></i> Add Leave Type
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+
+            <div class="modal-body">
+                <form id="leaveTypeForm">
                     <div class="mb-3">
                         <label class="form-label fw-bold">Leave Name</label>
-                        <input asp-for="LeaveName" class="form-control" placeholder="e.g. Casual Leave" />
-                        <span asp-validation-for="LeaveName" class="text-danger"></span>
+                        <input type="text" class="form-control" id="leaveName" required />
                     </div>
 
                     <div class="mb-3">
                         <label class="form-label fw-bold">Total Days</label>
-                        <input asp-for="TotalDays" type="number" class="form-control" placeholder="e.g. 12" />
-                        <span asp-validation-for="TotalDays" class="text-danger"></span>
+                        <input type="number" class="form-control" id="totalDays" required />
                     </div>
 
-                    <div class="d-flex justify-content-end gap-2">
+                    <div class="text-end">
+                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
+                            Cancel
+                        </button>
                         <button type="submit" class="btn btn-success">
                             <i class="fas fa-save me-1"></i> Save
                         </button>
-                        <a asp-controller="Home" asp-action="Index" class="btn btn-secondary">
-                            Cancel
-                        </a>
                     </div>
                 </form>
-
             </div>
-        </div>
 
+        </div>
     </div>
 </div>
 
 @section Scripts {
-    <partial name="_ValidationScriptsPartial" />
-
-    <!-- Toastr JS & CSS (Make sure toastr.min.css and toastr.min.js are included in _Layout) -->
-    <link href="~/lib/toastr/toastr.min.css" rel="stylesheet" />
-    <script src="~/lib/toastr/toastr.min.js"></script>
 
     <script>
-        $(function () {
-            // Toastr Options
-            toastr.options = {
-                "closeButton": true,
-                "progressBar": true,
-                "positionClass": "toast-top-right",
-                "timeOut": "3000"
-            };
+        var table;
 
-            // Show Success
-            @if (TempData["Success"] != null)
-            {
-                    <text>
-                        toastr.success("@TempData["Success"]");
-                    </text>
-            }
+        $(document).ready(function () {
+            loadLeaveTypes();
 
-            // Show Error
-            @if (TempData["Error"] != null)
-            {
-                    <text>
-                        toastr.error("@TempData["Error"]");
-                    </text>
-            }
+            $('#leaveTypeForm').submit(function (e) {
+                e.preventDefault();
+
+                var data = {
+                    LeaveName: $('#leaveName').val(),
+                    TotalDays: parseInt($('#totalDays').val())
+                };
+
+                $.ajax({
+                    url: '@Url.Action("AddLeaveTypeAjax", "LeaveApply")',
+                    type: 'POST',
+                    contentType: 'application/json',
+                    data: JSON.stringify(data),
+                    success: function (res) {
+                        if (res.success) {
+                            toastr.success(res.message);
+                            $('#leaveTypeModal').modal('hide');
+                            $('#leaveTypeForm')[0].reset();
+                            table.ajax.reload(null, false);
+                        } else {
+                            toastr.error(res.message);
+                        }
+                    },
+                    error: function () {
+                        toastr.error("Server error");
+                    }
+                });
+            });
         });
+
+        function loadLeaveTypes() {
+            table = $('#leaveTypeTbl').DataTable({
+                ajax: {
+                    url: '@Url.Action("GetLeaveTypes", "LeaveApply")',
+                    dataSrc: ''
+                },
+                columns: [
+                    {
+                        render: function (data, type, row, meta) {
+                            return meta.row + 1;
+                        }
+                    },
+                    { data: 'leaveName' },
+                    { data: 'totalDays' },
+                    {
+                        data: 'isActive',
+                        render: function (d) {
+                            return d ? 'Active' : 'Inactive';
+                        }
+                    }
+                ],
+                paging: true,
+                searching: true,
+                ordering: true,
+                destroy: true
+            });
+        }
     </script>
 }

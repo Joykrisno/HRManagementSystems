@@ -93,42 +93,31 @@ namespace HRManagementSystems.Controllers
 
             return View();
         }
-
-        // POST: Leave Type Insert (Admin only)
-        [HttpPost]
-        [ValidateAntiForgeryToken]
-        public async Task<IActionResult> LeaveTypeAdd(LeaveType model)
+        [HttpGet]
+        public async Task<IActionResult> GetLeaveTypes()
         {
-            var role = HttpContext.Session.GetString("UserRole");
-            if (role != "Admin")
-                return RedirectToAction("Index", "Account");
-
-            if (!ModelState.IsValid)
-            {
-                return View(model); // Show validation errors
-            }
-
-            var leaveType = new LeaveType
-            {
-                LeaveName = model.LeaveName,
-                TotalDays = model.TotalDays,
-                IsActive = true // Always active by default
-            };
-
-            var result = await _leaveService.AddLeaveTypeAsync(leaveType);
-
-            if (result)
-            {
-                TempData["Success"] = "Leave Type added successfully!";
-                return RedirectToAction("LeaveTypeAdd"); // Refresh page after save
-            }
-            else
-            {
-                TempData["Error"] = "Failed to add Leave Type";
-                return View(model);
-            }
+            var data = await _leaveService.GetLeaveTypesAsync();
+            return Json(data);
         }
 
+        [HttpPost]
+        public async Task<IActionResult> AddLeaveTypeAjax([FromBody] LeaveType model)
+        {
+            if (string.IsNullOrEmpty(model.LeaveName) || model.TotalDays <= 0)
+            {
+                return Json(new { success = false, message = "Invalid data" });
+            }
+
+            model.IsActive = true;
+
+            var result = await _leaveService.AddLeaveTypeAsync(model);
+
+            return Json(new
+            {
+                success = result,
+                message = result ? "Leave Type added successfully" : "Failed to add Leave Type"
+            });
+        }
 
 
         // POST: Apply Leave
