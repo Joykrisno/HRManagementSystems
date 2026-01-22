@@ -13,6 +13,7 @@ namespace HRManagementSystems.Service.LeaveApply
     {
         private readonly DatabaseConnection _context;
 
+
         public LeaveApplyService(DatabaseConnection context)
         {
             _context = context;
@@ -75,7 +76,7 @@ namespace HRManagementSystems.Service.LeaveApply
             {
                 return await _context.LeaveApplications
                     .Include(l => l.LeaveType)
-                    .Where(l => l.EmployeeId == employeeId)
+                    .Where(l => l.EmployeeId == employeeId) // ✅ KEY POINT
                     .OrderByDescending(l => l.AppliedDate)
                     .ToListAsync();
             }

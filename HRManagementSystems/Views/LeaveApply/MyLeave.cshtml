@@ -79,7 +79,7 @@
     <div class="card-body">
         <div class="table-responsive">
 
-            <table class="table table-bordered table-striped" id="myLeave">
+            <table class="table table-bordered table-striped">
                 <thead>
                     <tr>
                         <th>Leave Type</th>
@@ -143,21 +143,4 @@
 
 @section Scripts {
     <script src="~/js/leaveapply.js"></script>
-
-    <script>
-        $(document).ready(function () {
-                    // DataTable
-        $('#myLeave').DataTable({
-            paging: true,
-            pageLength: 5,
-            searching: true,
-            ordering: true,
-            lengthChange: false,
-            info: true,
-            language: {
-                paginate: { previous: "<", next: ">" }
-            }
-        });
-        });
-    </script>
 }

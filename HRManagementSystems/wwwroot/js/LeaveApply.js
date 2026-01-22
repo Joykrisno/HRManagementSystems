@@ -353,3 +353,4 @@ function viewLeaveDetails(id) {
         })
         .fail(() => toastr.error("Failed to load details"));
 }
+

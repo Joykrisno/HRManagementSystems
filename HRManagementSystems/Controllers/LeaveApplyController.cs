@@ -122,12 +122,7 @@ namespace HRManagementSystems.Controllers
 
         // POST: Apply Leave
         [HttpPost]
-        public async Task<IActionResult> ApplyLeave(
-            int employeeId,
-            int leaveTypeId,
-            DateTime fromDate,
-            DateTime toDate,
-            string reason)
+        public async Task<IActionResult> ApplyLeave(int employeeId,int leaveTypeId,DateTime fromDate,DateTime toDate,string reason)
         {
             try
             {
