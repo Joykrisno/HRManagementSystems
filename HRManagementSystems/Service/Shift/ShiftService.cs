@@ -367,15 +367,9 @@ namespace HRManagementSystems.Service.Shift
         {
             try
             {
-                // Get employees with no current shift assignment
-                var employeesWithShift = await _context.EmployeeShifts
-                    .Where(es => es.IsCurrent)
-                    .Select(es => es.EmployeeId)
-                    .ToListAsync();
-
                 return await _context.Employees
                     .Include(e => e.Department)
-                    .Where(e => !employeesWithShift.Contains(e.EmployeeId))
+                    .Where(e => e.ShiftId == null || e.ShiftId == 0)
                     .OrderBy(e => e.FullName)
                     .ToListAsync();
             }
@@ -388,22 +382,16 @@ namespace HRManagementSystems.Service.Shift
 
         public async Task<List<Employee>> GetEmployeesByShiftIdAsync(int shiftId)
         {
-            try
-            {
-                return await _context.EmployeeShifts
-                    .Where(es => es.ShiftId == shiftId && es.IsCurrent)
-                    .Include(es => es.Employee)
-                    .ThenInclude(e => e.Department)
-                    .Select(es => es.Employee)
-                    .OrderBy(e => e.FullName)
-                    .ToListAsync();
-            }
-            catch (Exception ex)
-            {
-                _logger.LogError(ex, $"Error getting employees by shift ID: {shiftId}");
-                return new List<Employee>();
-            }
+            var employees = await _context.EmployeeShifts
+                                 .Where(es => es.ShiftId == shiftId && es.IsCurrent)
+                                 .Select(es => es.Employee)
+                                 .ToListAsync();
+
+            _logger.LogInformation("ShiftId {ShiftId} has {Count} employees", shiftId, employees.Count);
+
+            return employees;
         }
+
 
         public async Task<int> GetEmployeeCountByShiftAsync(int shiftId)
         {
@@ -423,18 +411,11 @@ namespace HRManagementSystems.Service.Shift
         {
             try
             {
-                // Check if employee already has this shift assigned
-                var existingAssignment = await _context.EmployeeShifts
-                    .FirstOrDefaultAsync(es => es.EmployeeId == employeeId &&
-                                             es.ShiftId == shiftId &&
-                                             es.IsCurrent);
+                // Update employee table
+                var employee = await _context.Employees.FindAsync(employeeId);
+                if (employee != null) employee.ShiftId = shiftId;
 
-                if (existingAssignment != null)
-                {
-                    return true; // Already assigned
-                }
-
-                // Create new assignment
+                // Create EmployeeShift entry
                 var employeeShift = new EmployeeShift
                 {
                     EmployeeId = employeeId,
@@ -444,7 +425,7 @@ namespace HRManagementSystems.Service.Shift
                     CreatedDate = DateTime.Now
                 };
 
-                // End any existing current assignments for this employee
+                // End current assignments
                 var currentAssignments = await _context.EmployeeShifts
                     .Where(es => es.EmployeeId == employeeId && es.IsCurrent)
                     .ToListAsync();
@@ -466,13 +447,12 @@ namespace HRManagementSystems.Service.Shift
             }
         }
 
+
         public async Task<bool> RemoveEmployeeFromShiftAsync(int employeeShiftId)
         {
             try
             {
-                var employeeShift = await _context.EmployeeShifts
-                    .FindAsync(employeeShiftId);
-
+                var employeeShift = await _context.EmployeeShifts.FindAsync(employeeShiftId);
                 if (employeeShift == null) return false;
 
                 employeeShift.IsCurrent = false;
@@ -487,6 +467,7 @@ namespace HRManagementSystems.Service.Shift
                 return false;
             }
         }
+
 
         public async Task<Dictionary<string, int>> GetShiftWiseEmployeeCountAsync()
         {

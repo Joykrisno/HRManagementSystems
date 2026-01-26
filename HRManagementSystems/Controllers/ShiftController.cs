@@ -70,6 +70,10 @@ namespace HRManagementSystems.Controllers
                     // Get employees without shift
                     var unassignedEmployees = await _shiftService.GetEmployeesWithoutShiftAsync();
                     ViewBag.UnassignedEmployees = unassignedEmployees;
+
+                    // Get shift-wise employee counts for badges
+                    var shiftCounts = await _shiftService.GetShiftWiseEmployeeCountAsync();
+                    ViewBag.EmployeeShiftCounts = shiftCounts;
                 }
                 else
                 {
@@ -77,6 +81,10 @@ namespace HRManagementSystems.Controllers
                     var unassignedEmployees = await _shiftService.GetEmployeesWithoutShiftAsync();
                     ViewBag.UnassignedEmployees = unassignedEmployees;
                     ViewBag.AssignedEmployees = new List<Employee>();
+
+                    // Get all shift counts
+                    var shiftCounts = await _shiftService.GetShiftWiseEmployeeCountAsync();
+                    ViewBag.EmployeeShiftCounts = shiftCounts;
                 }
 
                 return View();
@@ -84,11 +92,19 @@ namespace HRManagementSystems.Controllers
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Error loading shift assignments");
-                TempData["ErrorMessage"] = "Error loading shift assignments";
+
+                // Return view with empty data
+                ViewBag.AllShifts = new List<Shift>();
+                ViewBag.UnassignedEmployees = new List<Employee>();
+                ViewBag.AssignedEmployees = new List<Employee>();
+                ViewBag.EmployeeShiftCounts = new Dictionary<string, int>();
+
                 return View();
             }
         }
 
+        // POST: Shift/AssignEmployee
+        [HttpPost]
         // POST: Shift/AssignEmployee
         [HttpPost]
         public async Task<IActionResult> AssignEmployee(int employeeId, int shiftId)
@@ -109,13 +125,13 @@ namespace HRManagementSystems.Controllers
             }
         }
 
-        // POST: Shift/RemoveAssignment
+
+        // POST: Shift/RemoveAssignment  
         [HttpPost]
         public async Task<IActionResult> RemoveAssignment(int employeeId, int shiftId)
         {
             try
             {
-                // First get the employee shift record
                 var employeeShifts = await _shiftService.GetEmployeeShiftsAsync(employeeId);
                 var currentShift = employeeShifts.FirstOrDefault(es => es.ShiftId == shiftId && es.IsCurrent);
 
@@ -124,7 +140,6 @@ namespace HRManagementSystems.Controllers
                     return Json(new { success = false, message = "Assignment not found" });
                 }
 
-                // Remove the assignment
                 var result = await _shiftService.RemoveEmployeeFromShiftAsync(currentShift.EmployeeShiftId);
                 return Json(new
                 {
@@ -138,6 +153,7 @@ namespace HRManagementSystems.Controllers
                 return Json(new { success = false, message = ex.Message });
             }
         }
+
 
         // GET: Shift/GetShiftById (AJAX)
         [HttpGet]

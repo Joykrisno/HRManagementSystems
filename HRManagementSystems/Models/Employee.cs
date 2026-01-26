@@ -65,6 +65,8 @@ namespace HRManagementSystems.Models
 
         public bool IsMarried { get; set; }
 
+        [Required]
+        public int ShiftId { get; set; }
         public decimal? Salary { get; set; }
 
         // Navigation properties

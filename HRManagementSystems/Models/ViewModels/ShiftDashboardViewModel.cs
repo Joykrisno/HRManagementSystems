@@ -9,6 +9,8 @@
         public int ActiveShifts { get; set; }
         public int InactiveShifts { get; set; }
         public List<ShiftSummary> ShiftSummaries { get; set; } = new();
+
+        public List<EmployeeShift> EmployeeShifts { get; set; } = new List<EmployeeShift>();
     }
 
 
