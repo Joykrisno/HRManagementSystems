@@ -1,4 +1,5 @@
 ﻿using HRManagementSystems.Models;
+using HRManagementSystems.Models.ViewModels;
 using HRManagementSystems.Service.Shift;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
@@ -23,8 +24,14 @@ namespace HRManagementSystems.Controllers
         {
             try
             {
-                var role = HttpContext.Session.GetString("UserRole");               
+                var role = HttpContext.Session.GetString("UserRole");
                 ViewBag.Role = role;
+
+                // Get dashboard data
+                var dashboardData = await _shiftService.GetShiftDashboardDataAsync();
+                ViewBag.DashboardData = dashboardData;
+
+                // Get shifts for the table
                 var shifts = await _shiftService.GetAllShiftsAsync();
                 return View(shifts);
             }
@@ -35,6 +42,155 @@ namespace HRManagementSystems.Controllers
                 return View(new List<Models.Shift>());
             }
         }
+
+        // GET: Shift/ManageAssignments
+        public async Task<IActionResult> ManageAssignments(int? shiftId)
+        {
+            try
+            {
+                var role = HttpContext.Session.GetString("UserRole");
+                if (role != "Admin")
+                {
+                    TempData["ErrorMessage"] = "Access denied. Admin only.";
+                    return RedirectToAction("Index");
+                }
+
+                ViewBag.AllShifts = await _shiftService.GetAllShiftsAsync();
+                ViewBag.SelectedShiftId = shiftId;
+
+                if (shiftId.HasValue && shiftId > 0)
+                {
+                    var shift = await _shiftService.GetShiftByIdAsync(shiftId.Value);
+                    ViewBag.SelectedShift = shift;
+
+                    // Get employees assigned to this shift
+                    var assignedEmployees = await _shiftService.GetEmployeesByShiftIdAsync(shiftId.Value);
+                    ViewBag.AssignedEmployees = assignedEmployees;
+
+                    // Get employees without shift
+                    var unassignedEmployees = await _shiftService.GetEmployeesWithoutShiftAsync();
+                    ViewBag.UnassignedEmployees = unassignedEmployees;
+                }
+                else
+                {
+                    // Get all employees without shift
+                    var unassignedEmployees = await _shiftService.GetEmployeesWithoutShiftAsync();
+                    ViewBag.UnassignedEmployees = unassignedEmployees;
+                    ViewBag.AssignedEmployees = new List<Employee>();
+                }
+
+                return View();
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Error loading shift assignments");
+                TempData["ErrorMessage"] = "Error loading shift assignments";
+                return View();
+            }
+        }
+
+        // POST: Shift/AssignEmployee
+        [HttpPost]
+        public async Task<IActionResult> AssignEmployee(int employeeId, int shiftId)
+        {
+            try
+            {
+                var result = await _shiftService.AssignEmployeeToShiftAsync(employeeId, shiftId);
+                return Json(new
+                {
+                    success = result,
+                    message = result ? "Employee assigned successfully" : "Failed to assign employee"
+                });
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, $"Error assigning employee {employeeId} to shift {shiftId}");
+                return Json(new { success = false, message = ex.Message });
+            }
+        }
+
+        // POST: Shift/RemoveAssignment
+        [HttpPost]
+        public async Task<IActionResult> RemoveAssignment(int employeeId, int shiftId)
+        {
+            try
+            {
+                // First get the employee shift record
+                var employeeShifts = await _shiftService.GetEmployeeShiftsAsync(employeeId);
+                var currentShift = employeeShifts.FirstOrDefault(es => es.ShiftId == shiftId && es.IsCurrent);
+
+                if (currentShift == null)
+                {
+                    return Json(new { success = false, message = "Assignment not found" });
+                }
+
+                // Remove the assignment
+                var result = await _shiftService.RemoveEmployeeFromShiftAsync(currentShift.EmployeeShiftId);
+                return Json(new
+                {
+                    success = result,
+                    message = result ? "Assignment removed successfully" : "Failed to remove assignment"
+                });
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, $"Error removing assignment for employee {employeeId} from shift {shiftId}");
+                return Json(new { success = false, message = ex.Message });
+            }
+        }
+
+        // GET: Shift/GetShiftById (AJAX)
+        [HttpGet]
+        public async Task<IActionResult> GetShiftById(int id)
+        {
+            var shift = await _shiftService.GetShiftByIdAsync(id);
+            return Json(shift);
+        }
+
+        // POST: Shift/Save (AJAX)
+        [HttpPost]
+        public async Task<IActionResult> Save(Shift model)
+        {
+            bool result = model.ShiftId == 0
+                ? await _shiftService.CreateShiftAsync(model)
+                : await _shiftService.UpdateShiftAsync(model);
+
+            return Json(new { success = result, message = result ? "Saved successfully" : "Save failed" });
+        }
+
+        // POST: Shift/Delete (AJAX)
+        [HttpPost]
+        public async Task<IActionResult> Delete(int id)
+        {
+            try
+            {
+                var result = await _shiftService.DeleteShiftAsync(id);
+                return Json(new { success = result });
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, $"Error deleting shift: {id}");
+                return Json(new { success = false });
+            }
+        }
+
+        // GET: Shift/GetShiftEmployees (AJAX)
+        [HttpGet]
+        public async Task<IActionResult> GetShiftEmployees(int shiftId)
+        {
+            try
+            {
+                var employees = await _shiftService.GetEmployeesByShiftIdAsync(shiftId);
+                return Json(new { success = true, employees = employees });
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, $"Error getting employees for shift {shiftId}");
+                return Json(new { success = false, message = ex.Message });
+            }
+        }
+
+        // ============= EXISTING METHODS =============
 
         // GET: Shift/Details/5
         public async Task<IActionResult> Details(int id)
@@ -153,32 +309,6 @@ namespace HRManagementSystems.Controllers
             }
         }
 
-        //// POST: Shift/Delete/5
-        //[HttpPost]
-        //[ValidateAntiForgeryToken]
-        //public async Task<IActionResult> Delete(int id)
-        //{
-        //    try
-        //    {
-        //        var result = await _shiftService.DeleteShiftAsync(id);
-        //        if (result)
-        //        {
-        //            TempData["SuccessMessage"] = "Shift deleted successfully";
-        //        }
-        //        else
-        //        {
-        //            TempData["ErrorMessage"] = "Failed to delete shift";
-        //        }
-        //        return RedirectToAction("Index");
-        //    }
-        //    catch (Exception ex)
-        //    {
-        //        _logger.LogError(ex, $"Error deleting shift: {id}");
-        //        TempData["ErrorMessage"] = "Error deleting shift";
-        //        return RedirectToAction("Index");
-        //    }
-        //}
-
         // POST: Shift/ToggleStatus/5
         [HttpPost]
         public async Task<IActionResult> ToggleStatus(int id)
@@ -191,101 +321,6 @@ namespace HRManagementSystems.Controllers
             catch (Exception ex)
             {
                 _logger.LogError(ex, $"Error toggling shift status: {id}");
-                return Json(new { success = false, message = ex.Message });
-            }
-        }
-
-        // GET: Shift/AssignEmployee
-        public async Task<IActionResult> AssignEmployee(int shiftId)
-        {
-            try
-            {
-                var shift = await _shiftService.GetShiftByIdAsync(shiftId);
-                if (shift == null)
-                {
-                    return NotFound();
-                }
-
-                ViewBag.Shift = shift;
-                return View();
-            }
-            catch (Exception ex)
-            {
-                _logger.LogError(ex, $"Error loading assign employee form: {shiftId}");
-                TempData["ErrorMessage"] = "Error loading form";
-                return RedirectToAction("Details", new { id = shiftId });
-            }
-        }
-
-        // POST: Shift/AssignEmployee
-        [HttpPost]
-        public async Task<IActionResult> AssignEmployee(EmployeeShift employeeShift)
-        {
-            try
-            {
-                var result = await _shiftService.AssignShiftToEmployeeAsync(employeeShift);
-                if (result)
-                {
-                    TempData["SuccessMessage"] = "Shift assigned to employee successfully";
-                }
-                else
-                {
-                    TempData["ErrorMessage"] = "Failed to assign shift";
-                }
-                return RedirectToAction("Details", new { id = employeeShift.ShiftId });
-            }
-            catch (Exception ex)
-            {
-                _logger.LogError(ex, "Error assigning shift to employee");
-                TempData["ErrorMessage"] = "Error assigning shift";
-                return View(employeeShift);
-            }
-        }
-
-        // GET: Shift/EmployeeShiftHistory/5
-        public async Task<IActionResult> EmployeeShiftHistory(int employeeId)
-        {
-            try
-            {
-                var shifts = await _shiftService.GetEmployeeShiftsAsync(employeeId);
-                ViewBag.EmployeeId = employeeId;
-                return View(shifts);
-            }
-            catch (Exception ex)
-            {
-                _logger.LogError(ex, $"Error loading employee shift history: {employeeId}");
-                TempData["ErrorMessage"] = "Error loading shift history";
-                return RedirectToAction("Index", "Employee");
-            }
-        }
-
-        // GET: Shift/GetCurrentShift/5 (API)
-        [HttpGet]
-        public async Task<IActionResult> GetCurrentShift(int employeeId)
-        {
-            try
-            {
-                var shift = await _shiftService.GetCurrentShiftAsync(employeeId);
-                if (shift == null)
-                {
-                    return Json(new { success = false, message = "No shift assigned" });
-                }
-
-                return Json(new
-                {
-                    success = true,
-                    shiftId = shift.ShiftId,
-                    shiftName = shift.ShiftName,
-                    shiftCode = shift.ShiftCode,
-                    startTime = shift.StartTime.ToString(@"hh\:mm"),
-                    endTime = shift.EndTime.ToString(@"hh\:mm"),
-                    graceIn = shift.GraceIn,
-                    graceOut = shift.GraceOut
-                });
-            }
-            catch (Exception ex)
-            {
-                _logger.LogError(ex, $"Error getting current shift: {employeeId}");
                 return Json(new { success = false, message = ex.Message });
             }
         }
@@ -375,43 +410,8 @@ namespace HRManagementSystems.Controllers
             {
                 _logger.LogError(ex, "Error loading shift report");
                 TempData["ErrorMessage"] = "Error loading shift report";
-                return View(new List<ShiftSummary>());
+                return View(new List<Models.ShiftSummary>());
             }
         }
-
-
-        [HttpGet]
-        public async Task<IActionResult> GetShiftById(int id)
-        {
-            var shift = await _shiftService.GetShiftByIdAsync(id);
-            return Json(shift);
-        }
-
-        [HttpPost]
-        public async Task<IActionResult> Save(Shift model)
-        {
-            bool result = model.ShiftId == 0
-                ? await _shiftService.CreateShiftAsync(model)
-                : await _shiftService.UpdateShiftAsync(model);
-
-            return Json(new { success = result, message = result ? "Saved successfully" : "Save failed" });
-        }
-
-        [HttpPost]
-        public async Task<IActionResult> Delete(int id)
-        {
-            try
-            {
-                var result = await _shiftService.DeleteShiftAsync(id);
-                return Json(new { success = result });
-            }
-            catch (Exception ex)
-            {
-                _logger.LogError(ex, $"Error deleting shift: {id}");
-                return Json(new { success = false });
-            }
-        }
-
-
     }
 }

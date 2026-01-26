@@ -1,0 +1,248 @@
+﻿@{
+    ViewData["Title"] = "Shift Assignments";
+    var role = ViewBag.Role as string;
+    var isAdmin = role == "Admin";
+    var selectedShift = ViewBag.SelectedShift as HRManagementSystems.Models.Shift;
+    var assignedEmployees = ViewBag.AssignedEmployees as List<HRManagementSystems.Models.Employee>;
+    var unassignedEmployees = ViewBag.UnassignedEmployees as List<HRManagementSystems.Models.Employee>;
+    var allShifts = ViewBag.AllShifts as List<HRManagementSystems.Models.Shift>;
+    var selectedShiftId = ViewBag.SelectedShiftId as int?;
+}
+
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h4 class="mb-0">Shift Assignment Management</h4>
+    <a href="/Shift" class="btn btn-secondary btn-sm">
+        <i class="fas fa-arrow-left me-1"></i>Back to Shifts
+    </a>
+</div>
+
+<div class="row">
+    <!-- Shift Selection Panel -->
+    <div class="col-md-3">
+        <div class="card shadow mb-4">
+            <div class="card-header py-3">
+                <h6 class="m-0 font-weight-bold text-primary">Select Shift</h6>
+            </div>
+            <div class="card-body">
+                <div class="list-group">
+                    <a href="/Shift/ManageAssignments"
+                       class="list-group-item list-group-item-action @(!selectedShiftId.HasValue ? "active" : "")">
+                        All Unassigned Employees
+                    </a>
+                    @foreach (var shift in allShifts)
+                    {
+                        <a href="/Shift/ManageAssignments?shiftId=@shift.ShiftId"
+                           class="list-group-item list-group-item-action @(selectedShiftId == shift.ShiftId ? "active" : "")">
+                            @shift.ShiftName
+                            <span class="badge bg-info float-end">
+                                @(shift.EmployeeShifts?.Count(es => es.IsCurrent) ?? 0)
+                            </span>
+                        </a>
+                    }
+                </div>
+            </div>
+        </div>
+
+        @if (selectedShift != null)
+        {
+            <div class="card shadow">
+                <div class="card-body">
+                    <h6 class="font-weight-bold">Shift Details</h6>
+                    <p class="mb-1"><strong>Time:</strong> @selectedShift.StartTime.ToString(@"hh\:mm") - @selectedShift.EndTime.ToString(@"hh\:mm")</p>
+                    <p class="mb-1"><strong>Code:</strong> @selectedShift.ShiftCode</p>
+                    <p class="mb-0"><strong>Grace:</strong> In: @selectedShift.GraceIn min, Out: @selectedShift.GraceOut min</p>
+                </div>
+            </div>
+        }
+    </div>
+
+    <!-- Assignment Panel -->
+    <div class="col-md-9">
+        <div class="card shadow mb-4">
+            <div class="card-header py-3 d-flex justify-content-between align-items-center">
+                <h6 class="m-0 font-weight-bold text-primary">
+                    @if (selectedShift != null)
+                    {
+                        <text>Assign Employees to @selectedShift.ShiftName</text>
+                    }
+                    else
+                    {
+                        <text>Unassigned Employees</text>
+                    }
+                </h6>
+                <div class="badge bg-primary">
+                    @if (selectedShift != null)
+                    {
+                        <text>@assignedEmployees.Count assigned</text>
+                    }
+                    else
+                    {
+                        <text>@unassignedEmployees.Count unassigned</text>
+                    }
+                </div>
+            </div>
+            <div class="card-body">
+
+                @if (selectedShift != null)
+                {
+                    <!-- Assigned Employees -->
+                    <h6 class="font-weight-bold text-success mb-3">
+                        <i class="fas fa-user-check me-2"></i>Assigned Employees (@assignedEmployees.Count)
+                    </h6>
+
+                    @if (assignedEmployees.Any())
+                    {
+                        <div class="table-responsive mb-4">
+                            <table class="table table-sm table-hover">
+                                <thead>
+                                    <tr>
+                                        <th>Employee ID</th>
+                                        <th>Name</th>
+                                        <th>Department</th>
+                                        <th>Designation</th>
+                                        <th>Action</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    @foreach (var emp in assignedEmployees)
+                                    {
+                                        <tr>
+                                            <td>@emp.EmployeeCode</td>
+                                            <td>@emp.FullName</td>
+                                            <td>@(emp.Department)</td>
+                                            <td>@emp.Designation</td>
+                                            <td>
+                                                <button class="btn btn-sm btn-danger"
+                                                        onclick="removeAssignment(@emp.EmployeeId, @selectedShift.ShiftId)">
+                                                    <i class="fas fa-user-minus"></i> Remove
+                                                </button>
+                                            </td>
+                                        </tr>
+                                    }
+                                </tbody>
+                            </table>
+                        </div>
+                    }
+                    else
+                    {
+                        <div class="alert alert-info">
+                            <i class="fas fa-info-circle me-2"></i>No employees assigned to this shift yet.
+                        </div>
+                    }
+
+                    <!-- Available Employees -->
+                    <h6 class="font-weight-bold text-primary mb-3">
+                        <i class="fas fa-users me-2"></i>Available Employees to Assign (@unassignedEmployees.Count)
+                    </h6>
+                }
+                else
+                {
+                    <h6 class="font-weight-bold text-warning mb-3">
+                        <i class="fas fa-exclamation-circle me-2"></i>Employees Without Shift (@unassignedEmployees.Count)
+                    </h6>
+                }
+
+                @if (unassignedEmployees.Any())
+                {
+                    <div class="table-responsive">
+                        <table class="table table-sm table-hover">
+                            <thead>
+                                <tr>
+                                    <th>Employee ID</th>
+                                    <th>Name</th>
+                                    <th>Department</th>
+                                    <th>Designation</th>
+                                    @if (selectedShift != null)
+                                    {
+                                        <th>Action</th>
+                                    }
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach (var emp in unassignedEmployees)
+                                {
+                                    <tr>
+                                        <td>@emp.EmployeeCode</td>
+                                        <td>@emp.FullName</td>
+                                        <td>@(emp.Department)</td>
+                                        <td>@emp.Designation</td>
+                                        @if (selectedShift != null)
+                                        {
+                                            <td>
+                                                <button class="btn btn-sm btn-success"
+                                                        onclick="assignEmployee(@emp.EmployeeId, @selectedShift.ShiftId)">
+                                                    <i class="fas fa-user-plus"></i> Assign
+                                                </button>
+                                            </td>
+                                        }
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                }
+                else
+                {
+                    <div class="alert alert-success">
+                        <i class="fas fa-check-circle me-2"></i>
+                        @if (selectedShift != null)
+                        {
+                            <text>No available employees to assign. All employees already have shifts.</text>
+                        }
+                        else
+                        {
+                            <text>Great! All employees have been assigned to shifts.</text>
+                        }
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        function assignEmployee(employeeId, shiftId) {
+            if (!confirm('Assign this employee to the selected shift?')) return;
+
+            $.post('/Shift/AssignEmployee', {
+                employeeId: employeeId,
+                shiftId: shiftId
+            }, function(res) {
+                if (res.success) {
+                    toastr.success(res.message);
+                    setTimeout(() => location.reload(), 1000);
+                } else {
+                    toastr.error(res.message || 'Failed to assign employee');
+                }
+            }).fail(function() {
+                toastr.error('Server error occurred');
+            });
+        }
+
+        function removeAssignment(employeeId, shiftId) {
+            if (!confirm('Remove this employee from the shift?')) return;
+
+            $.post('/Shift/RemoveAssignment', {
+                employeeId: employeeId,
+                shiftId: shiftId
+            }, function(res) {
+                if (res.success) {
+                    toastr.success(res.message);
+                    setTimeout(() => location.reload(), 1000);
+                } else {
+                    toastr.error(res.message || 'Failed to remove assignment');
+                }
+            }).fail(function() {
+                toastr.error('Server error occurred');
+            });
+        }
+
+        $(document).ready(function() {
+            // Auto-refresh every 30 seconds to show latest assignments
+            setInterval(() => {
+                window.location.reload();
+            }, 30000);
+        });
+    </script>
+}

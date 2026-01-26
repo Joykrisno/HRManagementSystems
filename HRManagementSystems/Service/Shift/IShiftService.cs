@@ -1,4 +1,5 @@
 ﻿using HRManagementSystems.Models;
+using HRManagementSystems.Models.ViewModels;
 using System;
 using System.Collections.Generic;
 using System.Threading.Tasks;
@@ -35,6 +36,15 @@ namespace HRManagementSystems.Service.Shift
         // ================= REPORTS =================
         Task<List<EmployeeShift>> GetEmployeesByShiftAsync(int shiftId);
         Task<int> GetShiftEmployeeCountAsync(int shiftId);
-        Task<List<ShiftSummary>> GetShiftSummaryReportAsync(DateTime fromDate, DateTime toDate);
+        Task<List<Models.ShiftSummary>> GetShiftSummaryReportAsync(DateTime fromDate, DateTime toDate);
+
+        // ================= DASHBOARD & ASSIGNMENT =================
+        Task<ShiftDashboardViewModel> GetShiftDashboardDataAsync();
+        Task<List<Models.Employee>> GetEmployeesWithoutShiftAsync();
+        Task<List<Models.Employee>> GetEmployeesByShiftIdAsync(int shiftId);
+        Task<int> GetEmployeeCountByShiftAsync(int shiftId);
+        Task<bool> AssignEmployeeToShiftAsync(int employeeId, int shiftId);
+        Task<bool> RemoveEmployeeFromShiftAsync(int employeeShiftId);
+        Task<Dictionary<string, int>> GetShiftWiseEmployeeCountAsync();
     }
 }
