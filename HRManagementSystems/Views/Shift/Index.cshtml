@@ -250,8 +250,8 @@
                         res.employees.forEach(emp => {
                             html += `<tr>
                                 <td>${emp.employeeCode || emp.employeeId || 'N/A'}</td>
-                                <td>${emp.firstName} ${emp.lastName}</td>
-                                <td>${emp.departmentName || 'N/A'}</td>
+                                <td>${emp.fullName || 'N/A'}</td>
+                                <td>${emp.department || 'N/A'}</td>
                                 <td>${emp.designation || 'N/A'}</td>
                                 <td>${emp.phone || emp.email || 'N/A'}</td>
                             </tr>`;
@@ -313,8 +313,8 @@
                         res.employees.forEach(emp=>{
                             html+=`<tr>
                                 <td>${emp.employeeCode||emp.employeeId||'N/A'}</td>
-                                <td>${emp.firstName} ${emp.lastName}</td>
-                                <td>${emp.departmentName||'N/A'}</td>
+                                <td>${emp.fullName || 'N/A'}</td>
+                                <td>${emp.department||'N/A'}</td>
                                 <td>${emp.designation||'N/A'}</td>
                                 <td>${emp.phone||emp.email||'N/A'}</td>
                             </tr>`;
