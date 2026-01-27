@@ -105,8 +105,6 @@ namespace HRManagementSystems.Controllers
 
         // POST: Shift/AssignEmployee
         [HttpPost]
-        // POST: Shift/AssignEmployee
-        [HttpPost]
         public async Task<IActionResult> AssignEmployee(int employeeId, int shiftId)
         {
             try

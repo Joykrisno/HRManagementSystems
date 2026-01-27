@@ -18,7 +18,8 @@ namespace HRManagementSystems.Models
 
         public DateTime? EffectiveTo { get; set; }
 
-        public bool IsCurrent { get; set; } = true;
+        //public bool IsCurrent { get; set; } = true;
+        public bool IsCurrent { get; set; }
 
         public DateTime CreatedDate { get; set; } = DateTime.Now;
 

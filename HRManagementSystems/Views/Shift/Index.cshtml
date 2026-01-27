@@ -15,52 +15,35 @@
     <div class="col-xl-3 col-md-6 mb-4">
         <div class="card border-left-primary shadow h-100 py-2">
             <div class="card-body">
-                <div class="row no-gutters align-items-center">
-                    <div class="col mr-2">
-                        <div class="text-xs font-weight-bold text-primary text-uppercase mb-1">Total Shifts</div>
-                        <div class="h5 mb-0 font-weight-bold text-gray-800">@((dashboardData?.TotalShifts) ?? 0)</div>
-                    </div>
-                    <div class="col-auto"><i class="fas fa-clock fa-2x text-gray-300"></i></div>
-                </div>
+                <div class="text-xs font-weight-bold text-primary text-uppercase mb-1">Total Shifts</div>
+                <div class="h5 mb-0 font-weight-bold">@((dashboardData?.TotalShifts) ?? 0)</div>
             </div>
         </div>
     </div>
+
     <div class="col-xl-3 col-md-6 mb-4">
         <div class="card border-left-success shadow h-100 py-2">
             <div class="card-body">
-                <div class="row no-gutters align-items-center">
-                    <div class="col mr-2">
-                        <div class="text-xs font-weight-bold text-success text-uppercase mb-1">Active Shifts</div>
-                        <div class="h5 mb-0 font-weight-bold text-gray-800">@((dashboardData?.ActiveShifts) ?? 0)</div>
-                    </div>
-                    <div class="col-auto"><i class="fas fa-check-circle fa-2x text-gray-300"></i></div>
-                </div>
+                <div class="text-xs font-weight-bold text-success text-uppercase mb-1">Active Shifts</div>
+                <div class="h5 mb-0 font-weight-bold">@((dashboardData?.ActiveShifts) ?? 0)</div>
             </div>
         </div>
     </div>
+
     <div class="col-xl-3 col-md-6 mb-4">
         <div class="card border-left-warning shadow h-100 py-2">
             <div class="card-body">
-                <div class="row no-gutters align-items-center">
-                    <div class="col mr-2">
-                        <div class="text-xs font-weight-bold text-warning text-uppercase mb-1">Total Employees</div>
-                        <div class="h5 mb-0 font-weight-bold text-gray-800">@((dashboardData?.TotalEmployees) ?? 0)</div>
-                    </div>
-                    <div class="col-auto"><i class="fas fa-users fa-2x text-gray-300"></i></div>
-                </div>
+                <div class="text-xs font-weight-bold text-warning text-uppercase mb-1">Total Employees</div>
+                <div class="h5 mb-0 font-weight-bold">@((dashboardData?.TotalEmployees) ?? 0)</div>
             </div>
         </div>
     </div>
+
     <div class="col-xl-3 col-md-6 mb-4">
         <div class="card border-left-info shadow h-100 py-2">
             <div class="card-body">
-                <div class="row no-gutters align-items-center">
-                    <div class="col mr-2">
-                        <div class="text-xs font-weight-bold text-info text-uppercase mb-1">Shift Distribution</div>
-                        <div class="h5 mb-0 font-weight-bold text-gray-800">@((dashboardData?.Shifts?.Count) ?? 0)</div>
-                    </div>
-                    <div class="col-auto"><i class="fas fa-chart-pie fa-2x text-gray-300"></i></div>
-                </div>
+                <div class="text-xs font-weight-bold text-info text-uppercase mb-1">Shift Distribution</div>
+                <div class="h5 mb-0 font-weight-bold">@((dashboardData?.Shifts?.Count) ?? 0)</div>
             </div>
         </div>
     </div>
@@ -68,56 +51,61 @@
 
 <!-- ================= SHIFT DISTRIBUTION CHART ================= -->
 <div class="row mb-4">
-    <div class="col-xl-8 col-lg-7">
-        <div class="card shadow mb-4">
-            <div class="card-header py-3">
-                <h6 class="m-0 font-weight-bold text-primary">Shift-wise Employee Distribution</h6>
+    <div class="col-xl-8">
+        <div class="card shadow">
+            <div class="card-header">
+                <h6 class="fw-bold text-primary">Shift-wise Employee Distribution</h6>
             </div>
             <div class="card-body">
-                <canvas id="shiftDistributionChart" height="200"></canvas>
+                <canvas id="shiftDistributionChart"></canvas>
             </div>
         </div>
     </div>
 
-    <div class="col-xl-4 col-lg-5">
-        <div class="card shadow mb-4">
-            <div class="card-header py-3">
-                <h6 class="m-0 font-weight-bold text-primary">Quick Actions</h6>
+    <div class="col-xl-4">
+        <div class="card shadow">
+            <div class="card-header">
+                <h6 class="fw-bold text-primary">Quick Actions</h6>
             </div>
-            <div class="card-body">
-                <div class="d-grid gap-2">
-                    @if (isAdmin)
-                    {
-                        <button class="btn btn-primary" onclick="openShiftModal()"><i class="fas fa-plus me-2"></i>Add New Shift</button>
-                        <a href="/Shift/ManageAssignments" class="btn btn-success"><i class="fas fa-user-clock me-2"></i>Manage Assignments</a>
-                        <a href="/Shift/Report" class="btn btn-warning"><i class="fas fa-chart-bar me-2"></i>View Reports</a>
-                    }
-                    else
-                    {
-                        <p class="text-muted">Contact administrator for shift management actions.</p>
-                    }
-                </div>
+            <div class="card-body d-grid gap-2">
+                @if (isAdmin)
+                {
+                    <button class="btn btn-primary" onclick="openShiftModal()">
+                        <i class="fas fa-plus me-2"></i>Add New Shift
+                    </button>
+
+                    <button class="btn btn-success" onclick="openAssignmentSelector()">
+                        <i class="fas fa-user-clock me-2"></i>Manage Assignments
+                    </button>
+
+                    <a href="/Shift/Report" class="btn btn-warning">
+                        <i class="fas fa-chart-bar me-2"></i>View Reports
+                    </a>
+                }
+                else
+                {
+                    <p class="text-muted">Contact administrator for access.</p>
+                }
             </div>
         </div>
     </div>
 </div>
 
-<!-- ================= SHIFT MANAGEMENT TABLE ================= -->
+<!-- ================= SHIFT TABLE ================= -->
 <div class="d-flex justify-content-between align-items-center mb-3">
-    <h4 class="mb-0">Shift Management</h4>
+    <h4>Shift Management</h4>
     @if (isAdmin)
     {
-        <div>
-            <button class="btn btn-primary btn-sm" onclick="openShiftModal()"><i class="fas fa-plus"></i> Add Shift</button>
-            <a href="/Shift/ManageAssignments" class="btn btn-success btn-sm ms-2"><i class="fas fa-user-clock"></i> Assign Employees</a>
-        </div>
+        <button class="btn btn-success btn-sm" onclick="openAssignmentSelector()">
+            <i class="fas fa-user-clock"></i> Assign Employees
+        </button>
     }
 </div>
 
 <table class="table table-bordered table-hover">
     <thead class="table-light">
         <tr>
-            <th>Shift Name</th>
+            <th>Shift</th>
             <th>Code</th>
             <th>Time</th>
             <th>Grace</th>
@@ -125,47 +113,42 @@
             <th>Status</th>
             @if (isAdmin)
             {
-                <th style="width:180px;">Actions</th>
+                <th>Actions</th>
             }
         </tr>
     </thead>
     <tbody>
         @foreach (var shift in Model)
         {
-            var employeeCount = dashboardData?.ShiftEmployeeCounts?.GetValueOrDefault(shift.ShiftName) ?? 0;
+            var count = dashboardData?.ShiftEmployeeCounts?.GetValueOrDefault(shift.ShiftName) ?? 0;
 
             <tr>
-                <td>
-                    <strong>@shift.ShiftName</strong>
-                    @if (employeeCount > 0)
-                    {
-                        <span class="badge bg-info ms-2">@employeeCount</span>
-                    }
-                </td>
+                <td>@shift.ShiftName</td>
                 <td>@shift.ShiftCode</td>
-                <td>@shift.StartTime.ToString(@"hh\:mm") - @shift.EndTime.ToString(@"hh\:mm")</td>
-                <td>@shift.GraceIn / @shift.GraceOut min</td>
+                <td>@shift.StartTime - @shift.EndTime</td>
+                <td>@shift.GraceIn / @shift.GraceOut</td>
                 <td>
-                    @if (employeeCount > 0)
+                    @if (count > 0)
                     {
-                        <button class="btn btn-sm btn-outline-info" onclick="viewShiftEmployees(@shift.ShiftId, '@shift.ShiftName')">
-                            <i class="fas fa-eye me-1"></i>View (@employeeCount)
-                        </button>
+                        <span class="badge bg-info">@count</span>
                     }
                     else
                     {
-                        <span class="text-muted">No employees</span>
+                        <span class="text-muted">None</span>
                     }
                 </td>
                 <td>
-                    <span class="badge @(shift.IsActive ? "bg-success" : "bg-danger")">@((shift.IsActive ? "Active" : "Inactive"))</span>
+                    <span class="badge @(shift.IsActive ? "bg-success" : "bg-danger")">
+                        @(shift.IsActive ? "Active" : "Inactive")
+                    </span>
                 </td>
                 @if (isAdmin)
                 {
                     <td>
-                        <button class="btn btn-sm btn-warning" onclick="editShift(@shift.ShiftId)">Edit</button>
-                        <button class="btn btn-sm btn-danger ms-1" onclick="deleteShift(@shift.ShiftId)">Delete</button>
-                        <button class="btn btn-sm btn-info ms-1" onclick="assignShift(@shift.ShiftId, '@shift.ShiftName')">Assign</button>
+                        <button class="btn btn-sm btn-info"
+                                onclick="redirectAssign(@shift.ShiftId)">
+                            Assign
+                        </button>
                     </td>
                 }
             </tr>
@@ -173,62 +156,27 @@
     </tbody>
 </table>
 
-<!-- ================= SHIFT MODAL ================= -->
-<div class="modal fade" id="shiftModal" tabindex="-1">
+<!-- ================= SELECT SHIFT MODAL ================= -->
+<div class="modal fade" id="assignSelectModal" tabindex="-1">
     <div class="modal-dialog modal-dialog-centered">
         <div class="modal-content">
             <div class="modal-header">
-                <h5 class="modal-title" id="shiftModalTitle">Add Shift</h5>
-                <button class="btn-close" data-bs-dismiss="modal"></button>
-            </div>
-            <form id="shiftForm">
-                <div class="modal-body">
-                    <input type="hidden" id="ShiftId" />
-                    <div class="mb-2"><label class="form-label">Shift Name</label><input type="text" id="ShiftName" class="form-control" required /></div>
-                    <div class="mb-2"><label class="form-label">Shift Code</label><input type="text" id="ShiftCode" class="form-control" required /></div>
-                    <div class="row">
-                        <div class="col-md-6 mb-2"><label class="form-label">Start Time</label><input type="time" id="StartTime" class="form-control" required /></div>
-                        <div class="col-md-6 mb-2"><label class="form-label">End Time</label><input type="time" id="EndTime" class="form-control" required /></div>
-                    </div>
-                    <div class="row">
-                        <div class="col-md-6 mb-2"><label class="form-label">Grace In (min)</label><input type="number" id="GraceIn" class="form-control" value="0" /></div>
-                        <div class="col-md-6 mb-2"><label class="form-label">Grace Out (min)</label><input type="number" id="GraceOut" class="form-control" value="0" /></div>
-                    </div>
-                </div>
-                <div class="modal-footer">
-                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
-                    <button type="submit" id="btnSaveShift" class="btn btn-primary">Save</button>
-                </div>
-            </form>
-        </div>
-    </div>
-</div>
-
-<!-- ================= EMPLOYEE MODAL ================= -->
-<div class="modal fade" id="employeeModal" tabindex="-1">
-    <div class="modal-dialog modal-lg modal-dialog-centered">
-        <div class="modal-content">
-            <div class="modal-header">
-                <h5 class="modal-title" id="employeeModalTitle">Shift Employees</h5>
+                <h5 class="modal-title">Select Shift</h5>
                 <button class="btn-close" data-bs-dismiss="modal"></button>
             </div>
             <div class="modal-body">
-                <div class="table-responsive">
-                    <table class="table table-hover" id="employeeListTable">
-                        <thead>
-                            <tr>
-                                <th>Employee ID</th>
-                                <th>Name</th>
-                                <th>Department</th>
-                                <th>Designation</th>
-                                <th>Contact</th>
-                            </tr>
-                        </thead>
-                        <tbody id="employeeListBody"></tbody>
-                    </table>
-                </div>
+                <select id="assignShiftSelect" class="form-select">
+                    <option value="">-- Select Shift --</option>
+                    @foreach (var s in Model)
+                    {
+                        <option value="@s.ShiftId">@s.ShiftName</option>
+                    }
+                </select>
             </div>
-            <div class="modal-footer"><button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button></div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                <button class="btn btn-success" onclick="goToAssignments()">Proceed</button>
+            </div>
         </div>
     </div>
 </div>
@@ -236,159 +184,39 @@
 @section Scripts {
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     <script>
-        const isAdmin = '@role' === 'Admin';
-        let shiftModal = new bootstrap.Modal(document.getElementById('shiftModal'));
-        let employeeModal = new bootstrap.Modal(document.getElementById('employeeModal'));
-        let shiftChart = null;
+        let assignModal = new bootstrap.Modal(document.getElementById('assignSelectModal'));
 
-        // ================== ASSIGN SHIFT MODAL ==================
-        function assignShift(shiftId, shiftName) {
-            $.get('/Shift/GetShiftEmployees', { shiftId: shiftId }, function(res) {
-                if(res.success) {
-                    let html = '';
-                    if(res.employees.length > 0) {
-                        res.employees.forEach(emp => {
-                            html += `<tr>
-                                <td>${emp.employeeCode || emp.employeeId || 'N/A'}</td>
-                                <td>${emp.fullName || 'N/A'}</td>
-                                <td>${emp.department || 'N/A'}</td>
-                                <td>${emp.designation || 'N/A'}</td>
-                                <td>${emp.phone || emp.email || 'N/A'}</td>
-                            </tr>`;
-                        });
-                    } else {
-                        html = `<tr><td colspan="5" class="text-center">No employees assigned yet</td></tr>`;
-                    }
-                    $('#employeeListBody').html(html);
-                    $('#employeeModalTitle').text(`${shiftName} - Assigned Employees`);
-                    employeeModal.show();
-                } else {
-                    toastr.error('Failed to load assignments');
-                }
-            }).fail(function() {
-                toastr.error('Server error. Could not load employees.');
-            });
+        function openAssignmentSelector() {
+            assignModal.show();
         }
 
-        // ================== SHIFT DISTRIBUTION CHART ==================
-        function initShiftDistributionChart() {
-            const ctx = document.getElementById('shiftDistributionChart').getContext('2d');
-            const shiftNames = @Html.Raw(Json.Serialize(shiftNames));
-            const employeeCounts = @Html.Raw(Json.Serialize(employeeCounts));
-            const backgroundColors = ['rgba(54,162,235,0.7)','rgba(255,99,132,0.7)','rgba(255,206,86,0.7)','rgba(75,192,192,0.7)','rgba(153,102,255,0.7)','rgba(255,159,64,0.7)'];
+        function redirectAssign(id) {
+            window.location.href = `/Shift/ManageAssignments?shiftId=${id}`;
+        }
 
-            if (shiftChart) shiftChart.destroy();
-
-            if (shiftNames.length > 0) {
-                shiftChart = new Chart(ctx, {
-                    type: 'bar',
-                    data: {
-                        labels: shiftNames,
-                        datasets: [{
-                            label:'Number of Employees',
-                            data:employeeCounts,
-                            backgroundColor:backgroundColors,
-                            borderColor:backgroundColors.map(c=>c.replace('0.7','1')),
-                            borderWidth:1
-                        }]
-                    },
-                    options: {
-                        responsive:true,
-                        plugins:{
-                            legend:{position:'top'},
-                            title:{display:true,text:'Employees per Shift'}
-                        },
-                        scales:{ y:{ beginAtZero:true, ticks:{ stepSize:1 } } }
-                    }
-                });
+        function goToAssignments() {
+            const id = document.getElementById('assignShiftSelect').value;
+            if (!id) {
+                toastr.warning('Please select a shift');
+                return;
             }
+            window.location.href = `/Shift/ManageAssignments?shiftId=${id}`;
         }
 
-        // ================== VIEW SHIFT EMPLOYEES ==================
-        function viewShiftEmployees(shiftId, shiftName) {
-            $.get('/Shift/GetShiftEmployees', { shiftId: shiftId }, function(res) {
-                if(res.success) {
-                    let html = '';
-                    if(res.employees.length > 0) {
-                        res.employees.forEach(emp=>{
-                            html+=`<tr>
-                                <td>${emp.employeeCode||emp.employeeId||'N/A'}</td>
-                                <td>${emp.fullName || 'N/A'}</td>
-                                <td>${emp.department||'N/A'}</td>
-                                <td>${emp.designation||'N/A'}</td>
-                                <td>${emp.phone||emp.email||'N/A'}</td>
-                            </tr>`;
-                        });
-                        $('#employeeListBody').html(html);
-                        $('#employeeModalTitle').text(`${shiftName} - Assigned Employees`);
-                        employeeModal.show();
-                    } else {
-                        toastr.info('No employees currently assigned to this shift');
-                        $('#employeeListBody').html('');
-                    }
-                } else toastr.error('Failed to load employees');
-            });
-        }
+        // chart
+        const shiftNames = @Html.Raw(Json.Serialize(shiftNames));
+        const employeeCounts = @Html.Raw(Json.Serialize(employeeCounts));
 
-        // ================== SHIFT MODAL FUNCTIONS ==================
-        function openShiftModal() {
-            if(!isAdmin) return;
-            $('#shiftForm')[0].reset();
-            $('#ShiftId').val('');
-            $('#shiftModalTitle').text('Add Shift');
-            $('#btnSaveShift').text('Save');
-            shiftModal.show();
-        }
-
-        function editShift(id){
-            $.get('/Shift/GetShiftById', { id: id }, function(res){
-                $('#ShiftId').val(res.shiftId);
-                $('#ShiftName').val(res.shiftName);
-                $('#ShiftCode').val(res.shiftCode);
-                $('#StartTime').val(res.startTime);
-                $('#EndTime').val(res.endTime);
-                $('#GraceIn').val(res.graceIn);
-                $('#GraceOut').val(res.graceOut);
-                $('#shiftModalTitle').text('Edit Shift');
-                $('#btnSaveShift').text('Update');
-                shiftModal.show();
-            });
-        }
-
-        $('#shiftForm').submit(function(e){
-            e.preventDefault();
-            let data = {
-                ShiftId:$('#ShiftId').val(),
-                ShiftName:$('#ShiftName').val(),
-                ShiftCode:$('#ShiftCode').val(),
-                StartTime:$('#StartTime').val(),
-                EndTime:$('#EndTime').val(),
-                GraceIn:$('#GraceIn').val(),
-                GraceOut:$('#GraceOut').val()
-            };
-            $.post('/Shift/Save', data, function(res){
-                if(res.success){ toastr.success(res.message); setTimeout(()=>location.reload(),800); }
-                else toastr.error(res.message);
-            });
+        new Chart(document.getElementById('shiftDistributionChart'), {
+            type: 'bar',
+            data: {
+                labels: shiftNames,
+                datasets: [{
+                    label: 'Employees',
+                    data: employeeCounts
+                }]
+            },
+            options: { responsive: true }
         });
-
-        function deleteShift(id){
-            Swal.fire({
-                title:'Are you sure?',
-                text:'This shift will be deleted!',
-                icon:'warning',
-                showCancelButton:true,
-                confirmButtonText:'Yes, delete it!'
-            }).then(result=>{
-                if(result.isConfirmed){
-                    $.post('/Shift/Delete',{id:id},function(res){
-                        if(res.success){ toastr.success('Shift deleted successfully'); setTimeout(()=>location.reload(),800); }
-                        else toastr.error('Delete failed');
-                    });
-                }
-            });
-        }
-
-        $(document).ready(function(){ initShiftDistributionChart(); });
     </script>
 }

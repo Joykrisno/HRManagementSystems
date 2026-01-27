@@ -368,10 +368,10 @@ namespace HRManagementSystems.Service.Shift
             try
             {
                 return await _context.Employees
-                    .Include(e => e.Department)
-                    .Where(e => e.ShiftId == null || e.ShiftId == 0)
-                    .OrderBy(e => e.FullName)
-                    .ToListAsync();
+     .Where(e => e.ShiftId == null || e.ShiftId == 0)
+     .OrderBy(e => e.FullName)
+     .ToListAsync();
+
             }
             catch (Exception ex)
             {
@@ -379,6 +379,7 @@ namespace HRManagementSystems.Service.Shift
                 return new List<Employee>();
             }
         }
+
 
         public async Task<List<Employee>> GetEmployeesByShiftIdAsync(int shiftId)
         {
