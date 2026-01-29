@@ -23,5 +23,13 @@ namespace HRManagementSystems.Service.Accounts
                     u.PasswordHash == password);
         }
 
+
+        public Employee GetEmployeeProfile(int employeeId)
+        {
+            return _context.Employees
+                .FirstOrDefault(e => e.EmployeeId == employeeId);
+        }
+
+
     }
 }

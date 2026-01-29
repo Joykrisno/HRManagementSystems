@@ -42,6 +42,28 @@ namespace HRManagementSystems.Controllers
             return RedirectToAction("Index", "Home");
         }
 
+        public IActionResult Profile()
+        {
+            var employeeIdStr = HttpContext.Session.GetString("EmployeeId");
+
+            if (string.IsNullOrEmpty(employeeIdStr))
+            {
+                return RedirectToAction("Index", "Account");
+            }
+
+            int employeeId = Convert.ToInt32(employeeIdStr);
+
+            var employee = _accountService.GetEmployeeProfile(employeeId);
+
+            if (employee == null)
+            {
+                return NotFound();
+            }
+
+            return View(employee);
+        }
+
+
         public IActionResult Logout()
         {
             HttpContext.Session.Clear();
