@@ -513,7 +513,9 @@
 
             // Call API
             $.ajax({
-                url: '@Url.Action("GetMonthlySummary", "Attendance")',
+ 
+                url: '/Attendance/GetMonthlySummary',
+
                 type: 'GET',
                 data: {
                     employeeId: currentEmployeeId,
@@ -570,8 +572,9 @@
         function calculateTodayWorkingHours() {
             // This function would calculate working hours for today
             // You need to implement this based on your IN/OUT records
-            $.ajax({
-                url: '@Url.Action("CalculateWorkingHours", "Attendance")',
+            $.ajax({               
+                url: '/Attendance/CalculateWorkingHours',
+
                 type: 'GET',
                 data: {
                     employeeId: currentEmployeeId,
@@ -657,7 +660,9 @@
 
             // Submit via AJAX
             $.ajax({
-                url: '@Url.Action("RegularizeAttendance", "Attendance")',
+                
+                url: '/Attendance/RegularizeAttendance',
+
                 type: 'POST',
                 data: {
                     employeeId: currentEmployeeId,

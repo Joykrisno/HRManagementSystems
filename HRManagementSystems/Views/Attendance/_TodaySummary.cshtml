@@ -199,7 +199,7 @@
         // Auto refresh every 2 minutes
         setInterval(function() {
             $.ajax({
-                url: '@Url.Action("TodaySummary", "Attendance")',
+                url: '/Attendance/TodaySummary',
                 type: 'GET',
                 success: function(data) {
                     $('#todaySummaryContainer').html(data);

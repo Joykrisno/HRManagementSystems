@@ -155,7 +155,61 @@
         }
     </tbody>
 </table>
+<!-- ================= CREATE SHIFT MODAL ================= -->
+<div class="modal fade" id="createShiftModal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered success">
+        <div class="modal-content">
+            <div class="modal-header bg-success text-white">
+                <h5 class="modal-title">Create New Shift</h5>
+                <button class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <form id="createShiftForm">
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label class="form-label">Shift Name</label>
+                        <input type="text" class="form-control" name="ShiftName" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Shift Code</label>
+                        <input type="text" class="form-control" name="ShiftCode" required>
+                    </div>
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Start Time</label>
+                            <input type="time" class="form-control" name="StartTime" required>
+                            <small class="text-muted">Format: HH:mm (24-hour)</small>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">End Time</label>
+                            <input type="time" class="form-control" name="EndTime" required>
+                        </div>
+                    </div>
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Grace In (minutes)</label>
+                            <input type="number" class="form-control" name="GraceIn" value="5" min="0">
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Grace Out (minutes)</label>
+                            <input type="number" class="form-control" name="GraceOut" value="5" min="0">
+                        </div>
+                    </div>
+                    <div class="mb-3 form-check">
+                        <input type="checkbox" class="form-check-input" name="IsActive" checked>
+                        <label class="form-check-label">Active Shift</label>
+                    </div>
 
+                    <!-- Hidden field for ShiftId (0 for create) -->
+                    <input type="hidden" name="ShiftId" value="0">
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-success">Save Shift</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
 <!-- ================= SELECT SHIFT MODAL ================= -->
 <div class="modal fade" id="assignSelectModal" tabindex="-1">
     <div class="modal-dialog modal-dialog-centered">
@@ -184,6 +238,15 @@
 @section Scripts {
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     <script>
+        function openShiftModal() {
+            const form = document.getElementById('createShiftForm');
+            form.reset();
+            document.querySelector('input[name="ShiftId"]').value = 0;
+
+            const modal = new bootstrap.Modal(document.getElementById('createShiftModal'));
+            modal.show();
+        }
+
         let assignModal = new bootstrap.Modal(document.getElementById('assignSelectModal'));
 
         function openAssignmentSelector() {
@@ -217,6 +280,26 @@
                 }]
             },
             options: { responsive: true }
+        });
+
+        $('#createShiftForm').submit(function(e) {
+            e.preventDefault();
+
+            const formData = $(this).serialize();
+
+            $.post('/Shift/Save', formData)
+                .done(function(res) {
+                    if (res.success) {
+                        toastr.success(res.message || 'Shift saved successfully');
+                        $('#createShiftModal').modal('hide');
+                        setTimeout(() => location.reload(), 1000);
+                    } else {
+                        toastr.error(res.message || 'Failed to save shift');
+                    }
+                })
+                .fail(function() {
+                    toastr.error('Server error occurred');
+                });
         });
     </script>
 }

@@ -114,17 +114,6 @@ setInterval(function () {
     });
 }, 5000);
 
-// DataTable
-$('#attendanceTable').DataTable({
-    paging: true,
-    pageLength: 5,
-    searching: true,
-    ordering: true,
-    lengthChange: false,
-    info: true,
-    language: {
-        paginate: { previous: "<", next: ">" }
-    }
-});
+ 
 
  
