@@ -16,17 +16,25 @@ $(document).ready(function () {
     );
 
     // DataTable
-    $('#leaveTable').DataTable({
-        paging: true,
-        pageLength: 5,
-        searching: true,
-        ordering: true,
-        lengthChange: false,
-        info: true,
-        language: {
-            paginate: { previous: "<", next: ">" }
+    $(document).ready(function () {
+        var table = $('#leaveTable');
+
+        // Only init if table has at least one row
+        if (table.find('tbody tr').length > 0) {
+            table.DataTable({
+                paging: true,
+                pageLength: 5,
+                searching: true,
+                ordering: true,
+                lengthChange: false,
+                info: true,
+                language: {
+                    paginate: { previous: "<", next: ">" }
+                }
+            });
         }
     });
+
 
     // Toastr config
     toastr.options = {

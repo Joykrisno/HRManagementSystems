@@ -122,29 +122,55 @@ namespace HRManagementSystems.Controllers
 
         // POST: Apply Leave
         [HttpPost]
-        public async Task<IActionResult> ApplyLeave(int employeeId,int leaveTypeId,DateTime fromDate,DateTime toDate,string reason)
+        public async Task<IActionResult> ApplyLeave(int employeeId, int leaveTypeId, DateTime fromDate, DateTime toDate, string reason)
         {
             try
             {
-                // Validation
+                // Step 1: Basic validation
                 if (fromDate > toDate)
                 {
                     return Json(new { success = false, message = "Invalid date range" });
                 }
 
-                var totalDays = (toDate - fromDate).Days + 1;
+                int requestedDays = (toDate - fromDate).Days + 1;
 
-                // Create leave application
-                var leaveApplication = new Models.LeaveApply
+                // Step 2: Get leave type info
+                var leaveTypes = await _leaveService.GetLeaveTypesAsync();
+                var leaveType = leaveTypes.FirstOrDefault(l => l.LeaveTypeId == leaveTypeId);
+
+                if (leaveType == null)
+                    return Json(new { success = false, message = "Leave type not found" });
+
+                // Step 3: Check employee existing leaves for this type
+                var employeeLeaves = await _leaveService.GetEmployeeLeavesAsync(employeeId);
+
+                int usedDays = employeeLeaves
+                    .Where(l => l.LeaveTypeId == leaveTypeId && l.Status != "Rejected")
+                    .Sum(l => l.TotalDays);
+
+                if (requestedDays + usedDays > leaveType.TotalDays)
+                {
+                    return Json(new
+                    {
+                        success = false,
+                        message = $"Cannot apply more than {leaveType.TotalDays} days for {leaveType.LeaveName} leave."
+                    });
+                }
+
+                // Step 4: Create LeaveApply object
+                var leaveApplication = new LeaveApply
                 {
                     EmployeeId = employeeId,
                     LeaveTypeId = leaveTypeId,
                     FromDate = fromDate,
                     ToDate = toDate,
-                    TotalDays = totalDays,
-                    Reason = reason
+                    TotalDays = requestedDays,
+                    Reason = reason,
+                    Status = "Pending",
+                    AppliedDate = DateTime.Now
                 };
 
+                // Step 5: Save using service
                 var result = await _leaveService.ApplyLeaveAsync(leaveApplication);
 
                 return Json(new
@@ -158,6 +184,7 @@ namespace HRManagementSystems.Controllers
                 return Json(new { success = false, message = "An error occurred" });
             }
         }
+
 
         // GET: Leave Details for Edit
         [HttpGet]
