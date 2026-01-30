@@ -3,43 +3,76 @@
 }
 
 <!DOCTYPE html>
-<html>
+<html lang="en">
 <head>
-    <title>Login</title>
-    <link href="~/lib/bootstrap/dist/css/bootstrap.min.css" rel="stylesheet" />
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sign In</title>
+
+    <!-- Fonts -->
     <link href="~/lib/fontawesome/css/all.min.css" rel="stylesheet" />
+
+    <!-- Bootstrap -->
+    <link href="~/lib/bootstrap/dist/css/bootstrap.min.css" rel="stylesheet" />
     <link href="~/css/loginform.css" rel="stylesheet" />
+
 </head>
 <body>
-    <!-- Animated background elements -->
-    <div class="floating-elements" id="floatingElements"></div>
+    <!-- Animated Background -->
+    <div class="animated-bg" id="animatedBg"></div>
 
-    <div class="login-container">
-        <div class="login-card">
-            <div class="login-header">
-                <h2 class="login-title">Welcome Back</h2>
-                <p class="login-subtitle">Sign in to your account to continue</p>
-            </div>
+    <!-- Login Container -->
+    <div class="glass-container">
+        <!-- Login Header -->
+        <div class="login-header">
+            
+            <p class="login-subtitle">access your leave management dashboard</p>
+        </div>
 
+        <!-- Login Body -->
+        <div class="login-body">
             @if (ViewBag.Error != null)
             {
-                <div class="alert alert-danger">@ViewBag.Error</div>
+                <div class="alert alert-danger alert-dismissible fade show" role="alert">
+                    <i class="fas fa-exclamation-circle me-2"></i>@ViewBag.Error
+                    <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                </div>
             }
 
-            <form method="post">
-                <div class="mb-4">
-                    <label class="form-label"><i class="fas fa-user"></i> Username</label>
+            <form method="post" id="loginForm">
+                <div class="form-group">
+                    <label class="form-label">
+                        <i class="fas fa-user-circle me-2"></i>Username
+                    </label>
                     <div class="input-group">
-                        <span class="input-group-text"><i class="fas fa-at"></i></span>
-                        <input name="username" class="form-control" placeholder="Enter your username" required />
+                        <span class="input-group-text">
+                            <i class="fas fa-at"></i>
+                        </span>
+                        <input type="text"
+                               name="username"
+                               class="form-control"
+                               placeholder="Enter your username"
+                               required
+                               autocomplete="username"
+                               autofocus>
                     </div>
                 </div>
 
-                <div class="mb-4">
-                    <label class="form-label"><i class="fas fa-key"></i> Password</label>
+                <div class="form-group">
+                    <label class="form-label">
+                        <i class="fas fa-lock me-2"></i>Password
+                    </label>
                     <div class="input-group">
-                        <span class="input-group-text"><i class="fas fa-lock"></i></span>
-                        <input id="passwordInput" name="password" type="password" class="form-control" placeholder="Enter your password" required />
+                        <span class="input-group-text">
+                            <i class="fas fa-key"></i>
+                        </span>
+                        <input type="password"
+                               id="passwordInput"
+                               name="password"
+                               class="form-control"
+                               placeholder="Enter your password"
+                               required
+                               autocomplete="current-password">
                         <span class="input-group-text password-toggle" id="passwordToggle">
                             <i class="fas fa-eye"></i>
                         </span>
@@ -48,36 +81,126 @@
 
                 <div class="extra-options">
                     <div class="remember-me">
-                        <input type="checkbox" id="remember">
+                        <input type="checkbox" id="remember" name="remember">
                         <label for="remember">Remember me</label>
                     </div>
-                    <a href="#" class="forgot-password">Forgot password?</a>
+                    <a href="#" class="forgot-password">
+                        <i class="fas fa-question-circle me-1"></i>Forgot password?
+                    </a>
                 </div>
 
-                <button class="btn btn-login" type="submit">
-                    <i class="fas fa-sign-in-alt me-2"></i>Sign In
+                <button type="submit" class="btn-login" id="loginBtn">
+                    <span id="btnText">Log In</span>
+                    <div class="loading-spinner" id="loadingSpinner"></div>
                 </button>
             </form>
+        </div>
 
+        <!-- Login Footer -->
+        <div class="login-footer">
             <div class="footer-text">
-                Don't have an account? <a href="#">Sign up now</a>
+                Need an account? <a href="#">Contact Administrator</a>
             </div>
         </div>
     </div>
 
+    <!-- Scripts -->
     <script src="~/lib/jquery/dist/jquery.min.js"></script>
     <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
-    <script>
-        // Create animated background elements
-        const floatingElements = document.getElementById('floatingElements');
-        const colors = ['rgba(67, 97, 238, 0.2)', 'rgba(58, 12, 163, 0.2)', 'rgba(76, 201, 240, 0.2)'];
 
+    <script>
+        // Create animated background particles
+        const animatedBg = document.getElementById('animatedBg');
         for (let i = 0; i < 15; i++) {
+            const particle = document.createElement('div');
+            particle.classList.add('bg-particle');
+
+            // Random properties
+            const size = Math.random() * 100 + 50;
+            particle.style.width = `${size}px`;
+            particle.style.height = `${size}px`;
+
+            // Random position
+            particle.style.left = `${Math.random() * 100}%`;
+            particle.style.top = `${Math.random() * 100}%`;
+
+            // Random animation
+            const duration = Math.random() * 30 + 20;
+            const delay = Math.random() * 5;
+            particle.style.animationDuration = `${duration}s`;
+            particle.style.animationDelay = `${delay}s`;
+
+            animatedBg.appendChild(particle);
+        }
+
+        // Password visibility toggle
+        const passwordInput = document.getElementById('passwordInput');
+        const passwordToggle = document.getElementById('passwordToggle');
+
+        passwordToggle.addEventListener('click', function(e) {
+            e.preventDefault();
+            const type = passwordInput.getAttribute('type') === 'password' ? 'text' : 'password';
+            passwordInput.setAttribute('type', type);
+
+            // Toggle icon with animation
+            const icon = this.querySelector('i');
+            icon.style.transform = 'scale(0.8)';
+            setTimeout(() => {
+                icon.classList.toggle('fa-eye');
+                icon.classList.toggle('fa-eye-slash');
+                icon.style.transform = 'scale(1)';
+            }, 150);
+        });
+
+        // Form submission
+        const loginForm = document.getElementById('loginForm');
+        const loginBtn = document.getElementById('loginBtn');
+        const btnText = document.getElementById('btnText');
+        const loadingSpinner = document.getElementById('loadingSpinner');
+
+        loginForm.addEventListener('submit', function(e) {
+            // Show loading state
+            btnText.style.opacity = '0.5';
+            loadingSpinner.style.display = 'block';
+            loginBtn.disabled = true;
+
+            // Simulate loading for demo
+            setTimeout(() => {
+                // In real app, this would be handled by form submission
+                btnText.style.opacity = '1';
+                loadingSpinner.style.display = 'none';
+                loginBtn.disabled = false;
+            }, 2000);
+        });
+
+        // Input focus effects
+        const inputs = document.querySelectorAll('.form-control');
+        inputs.forEach(input => {
+            const parent = input.closest('.form-group');
+
+            input.addEventListener('focus', function() {
+                parent.classList.add('focused');
+            });
+
+            input.addEventListener('blur', function() {
+                if (this.value === '') {
+                    parent.classList.remove('focused');
+                }
+            });
+
+            // Check if input has value on load
+            if (input.value !== '') {
+                parent.classList.add('focused');
+            }
+        });
+
+        // Add floating elements
+        for (let i = 0; i < 8; i++) {
             const element = document.createElement('div');
             element.classList.add('floating-element');
 
-            // Random size between 20px and 100px
-            const size = Math.random() * 80 + 20;
+            // Random properties
+            const size = Math.random() * 60 + 20;
             element.style.width = `${size}px`;
             element.style.height = `${size}px`;
 
@@ -85,50 +208,51 @@
             element.style.left = `${Math.random() * 100}%`;
             element.style.top = `${Math.random() * 100}%`;
 
-            // Random color
-            element.style.background = colors[Math.floor(Math.random() * colors.length)];
+            // Random opacity and color
+            const opacity = Math.random() * 0.1 + 0.05;
+            element.style.opacity = opacity;
+            element.style.background = `radial-gradient(circle, rgba(245, 173, 39, ${opacity}), transparent)`;
 
-            // Random animation duration and delay
-            const duration = Math.random() * 30 + 20;
-            const delay = Math.random() * 5;
+            // Random animation
+            const duration = Math.random() * 25 + 15;
+            const delay = Math.random() * 10;
             element.style.animationDuration = `${duration}s`;
             element.style.animationDelay = `${delay}s`;
 
-            floatingElements.appendChild(element);
+            document.body.appendChild(element);
         }
 
-        // Password visibility toggle
-        const passwordInput = document.getElementById('passwordInput');
-        const passwordToggle = document.getElementById('passwordToggle');
-
-        passwordToggle.addEventListener('click', function() {
-            const type = passwordInput.getAttribute('type') === 'password' ? 'text' : 'password';
-            passwordInput.setAttribute('type', type);
-
-            // Toggle icon
-            const icon = this.querySelector('i');
-            icon.classList.toggle('fa-eye');
-            icon.classList.toggle('fa-eye-slash');
+        // Add keyboard shortcut for login (Ctrl + Enter)
+        document.addEventListener('keydown', function(e) {
+            if (e.ctrlKey && e.key === 'Enter') {
+                loginForm.submit();
+            }
         });
 
-        // Form submission animation
-        const form = document.querySelector('form');
-        form.addEventListener('submit', function(e) {
-            const btn = this.querySelector('.btn-login');
-            btn.innerHTML = '<i class="fas fa-spinner fa-spin me-2"></i>Signing In...';
-            btn.disabled = true;
+        // Auto-focus username field
+        document.addEventListener('DOMContentLoaded', function() {
+            const usernameInput = document.querySelector('input[name="username"]');
+            usernameInput.focus();
         });
 
-        // Input focus effects
-        const inputs = document.querySelectorAll('input');
-        inputs.forEach(input => {
-            input.addEventListener('focus', function() {
-                this.parentElement.parentElement.classList.add('focused');
-            });
+        // Remember me functionality
+        const rememberCheckbox = document.getElementById('remember');
+        const usernameField = document.querySelector('input[name="username"]');
 
-            input.addEventListener('blur', function() {
-                this.parentElement.parentElement.classList.remove('focused');
-            });
+        // Load saved credentials if "Remember me" was checked
+        const savedUsername = localStorage.getItem('savedUsername');
+        if (savedUsername) {
+            usernameField.value = savedUsername;
+            rememberCheckbox.checked = true;
+        }
+
+        // Save credentials on form submit if "Remember me" is checked
+        loginForm.addEventListener('submit', function() {
+            if (rememberCheckbox.checked) {
+                localStorage.setItem('savedUsername', usernameField.value);
+            } else {
+                localStorage.removeItem('savedUsername');
+            }
         });
     </script>
 </body>
