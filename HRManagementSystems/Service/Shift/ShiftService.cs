@@ -458,6 +458,7 @@ namespace HRManagementSystems.Service.Shift
 
                 employeeShift.IsCurrent = false;
                 employeeShift.EffectiveTo = DateTime.Today;
+                employeeShift.Employee.ShiftId = 0; 
 
                 await _context.SaveChangesAsync();
                 return true;

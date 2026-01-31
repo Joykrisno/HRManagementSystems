@@ -1,6 +1,6 @@
 ﻿@model List<HRManagementSystems.Models.Attendances>
 @{
-    ViewData["Title"] = "Attendance Report";
+    ViewData["Title"] = "Attendance Details";
     var role = ViewBag.Role as string;
     var isAdmin = role == "Admin";
 }
@@ -10,7 +10,7 @@
     <div class="d-flex justify-content-between align-items-center mb-4">
         <div>
             <h1 class="h3 mb-0 text-gray-800">
-                <i class="fas fa-calendar-check text-primary me-2"></i>@ViewData["Title"]
+               
             </h1>
             <p class="text-muted mb-0">Manage and monitor employee attendance</p>
         </div>
