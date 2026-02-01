@@ -99,6 +99,11 @@
         <button class="btn btn-success btn-sm" onclick="openAssignmentSelector()">
             <i class="fas fa-user-clock"></i> Assign Employees
         </button>
+
+        <!-- NEW: Temporary Shift Button -->
+        <button class="btn btn-warning btn-sm ms-2" onclick="openTempAssignmentSelector()">
+            <i class="fas fa-calendar-alt"></i> Temporary Assign
+        </button>
     }
 </div>
 
@@ -292,7 +297,7 @@
                     if (res.success) {
                         toastr.success(res.message || 'Shift saved successfully');
                         $('#createShiftModal').modal('hide');
-                        setTimeout(() => location.reload(), 1000);
+                        setTimeout(() => location.reload(), 3000);
                     } else {
                         toastr.error(res.message || 'Failed to save shift');
                     }

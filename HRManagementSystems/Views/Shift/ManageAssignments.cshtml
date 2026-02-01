@@ -10,7 +10,7 @@
 }
 
 <div class="d-flex justify-content-between align-items-center mb-4">
-    <h4 class="mb-0"> &nbsp;&nbsp;&nbsp;&nbsp;</h4>
+    <h4 class="mb-0">Shift Assignments</h4>
     <a href="/Shift" class="btn btn-secondary btn-sm">
         <i class="fas fa-arrow-left me-1"></i>Back to Shifts
     </a>
@@ -169,9 +169,15 @@
                                         @if (selectedShift != null)
                                         {
                                             <td>
-                                                <button class="btn btn-sm btn-success"
+                                                <!-- Regular Assign Button -->
+                                                <button class="btn btn-sm btn-success me-2"
                                                         onclick="assignEmployee(@emp.EmployeeId, @selectedShift.ShiftId)">
                                                     <i class="fas fa-user-plus"></i> Assign
+                                                </button>
+                                                <!-- NEW: Temporary Assign Button -->
+                                                <button class="btn btn-sm btn-warning"
+                                                        onclick="openTempAssignment(@emp.EmployeeId, '@emp.FullName')">
+                                                    <i class="fas fa-calendar-alt"></i> Temporary
                                                 </button>
                                             </td>
                                         }
@@ -200,8 +206,146 @@
     </div>
 </div>
 
+<!-- NEW: Temporary Assignment Modal -->
+<div class="modal fade" id="tempAssignModal" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header bg-warning text-white">
+                <h5 class="modal-title">Temporary Shift Assignment</h5>
+                <button class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <input type="hidden" id="tempEmployeeId">
+
+                <!-- Current Shift Info Section -->
+                <div class="card mb-3">
+                    <div class="card-header bg-info text-white">
+                        <h6 class="mb-0">Current Shift Information</h6>
+                    </div>
+                    <div class="card-body" id="currentShiftInfo">
+                        <div class="text-center text-muted">
+                            <i class="fas fa-spinner fa-spin"></i> Loading current shift info...
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Temporary Shift Details -->
+                <div class="row">
+                    <div class="col-md-6 mb-3">
+                        <label class="form-label">Temporary Shift *</label>
+                        <select id="tempShiftId" class="form-select" required>
+                            <option value="">-- Select Shift --</option>
+                            @foreach (var shift in allShifts)
+                            {
+                                <option value="@shift.ShiftId">@shift.ShiftName (@shift.StartTime.ToString(@"hh\:mm") - @shift.EndTime.ToString(@"hh\:mm"))</option>
+                            }
+                        </select>
+                    </div>
+                    <div class="col-md-6 mb-3">
+                        <label class="form-label">Duration Type</label>
+                        <div>
+                            <div class="form-check form-check-inline">
+                                <input class="form-check-input" type="radio" name="durationType"
+                                       id="durationDays" value="days" checked>
+                                <label class="form-check-label" for="durationDays">Days</label>
+                            </div>
+                            <div class="form-check form-check-inline">
+                                <input class="form-check-input" type="radio" name="durationType"
+                                       id="durationDates" value="dates">
+                                <label class="form-check-label" for="durationDates">Specific Dates</label>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Days Input -->
+                <div class="row mb-3" id="daysSection">
+                    <div class="col-md-4">
+                        <label class="form-label">Number of Days *</label>
+                        <input type="number" id="tempDays" class="form-control"
+                               min="1" value="15" placeholder="e.g., 15 days">
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label">Start Date *</label>
+                        <input type="date" id="tempStartDate" class="form-control"
+                               value="@DateTime.Today.ToString("yyyy-MM-dd")">
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label">End Date</label>
+                        <input type="date" id="tempEndDateAuto" class="form-control" readonly>
+                    </div>
+                </div>
+
+                <!-- Date Range Input -->
+                <div class="row mb-3" id="datesSection" style="display: none;">
+                    <div class="col-md-6">
+                        <label class="form-label">Start Date *</label>
+                        <input type="date" id="tempStartDateRange" class="form-control"
+                               value="@DateTime.Today.ToString("yyyy-MM-dd")">
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label">End Date *</label>
+                        <input type="date" id="tempEndDateRange" class="form-control"
+                               value="@DateTime.Today.AddDays(15).ToString("yyyy-MM-dd")">
+                    </div>
+                </div>
+
+                <!-- Return Options -->
+                <div class="card mb-3">
+                    <div class="card-header">
+                        <h6 class="mb-0">After Temporary Period</h6>
+                    </div>
+                    <div class="card-body">
+                        <div class="form-check mb-3">
+                            <input class="form-check-input" type="checkbox"
+                                   id="chkReturnToPrevious" checked>
+                            <label class="form-check-label">
+                                <strong>Return to previous shift after temporary period</strong>
+                            </label>
+                        </div>
+
+                        <div id="returnShiftSection">
+                            <div class="row">
+                                <div class="col-md-6">
+                                    <label class="form-label">Return Shift</label>
+                                    <select id="returnToShiftId" class="form-select">
+                                        <option value="">-- Select Return Shift --</option>
+                                        @foreach (var shift in allShifts)
+                                        {
+                                            <option value="@shift.ShiftId">@shift.ShiftName</option>
+                                        }
+                                    </select>
+                                </div>
+                                <div class="col-md-6">
+                                    <label class="form-label">Return Date</label>
+                                    <input type="date" id="returnDate" class="form-control" readonly>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Summary -->
+                <div class="alert alert-info">
+                    <h6><i class="fas fa-info-circle me-2"></i>Assignment Summary</h6>
+                    <div id="assignmentSummary">
+                        Please fill all details to see summary.
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                <button type="button" class="btn btn-warning" onclick="saveTemporaryAssignment()">
+                    <i class="fas fa-save me-2"></i>Save Temporary Assignment
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
 @section Scripts {
     <script>
+        // ================= EXISTING FUNCTIONS =================
         function assignEmployee(employeeId, shiftId) {
             if (!confirm('Assign this employee to the selected shift?')) return;
 
@@ -238,11 +382,248 @@
             });
         }
 
+        // ================= NEW: TEMPORARY ASSIGNMENT FUNCTIONS =================
+        let tempEmployeeId = 0;
+        let tempEmployeeName = '';
+
+        // Open temporary assignment modal for specific employee
+        function openTempAssignment(employeeId, employeeName) {
+            tempEmployeeId = employeeId;
+            tempEmployeeName = employeeName;
+
+            // Load current shift info
+            loadCurrentShiftInfo(employeeId);
+
+            // Reset form
+            $('#tempShiftId').val('');
+            $('#tempDays').val(15);
+            $('#tempStartDate').val(getTodayDate());
+            updateEndDate();
+
+            // Update modal title
+            $('#tempAssignModal .modal-title').html(
+                `Temporary Assignment for <strong>${employeeName}</strong>`
+            );
+
+            // Show modal
+            const modal = new bootstrap.Modal(document.getElementById('tempAssignModal'));
+            modal.show();
+        }
+
+        // Load current shift information
+        function loadCurrentShiftInfo(employeeId) {
+            $('#currentShiftInfo').html(`
+                <div class="text-center text-muted">
+                    <i class="fas fa-spinner fa-spin"></i> Loading current shift info...
+                </div>
+            `);
+
+            $.get('/Shift/GetCurrentShiftInfo?employeeId=' + employeeId)
+                .done(function(data) {
+                    if (data.success) {
+                        let currentShiftHtml = `
+                            <div class="row">
+                                <div class="col-md-6">
+                                    <strong>Current Shift:</strong> ${data.shiftName}
+                                </div>
+                                <div class="col-md-6">
+                                    <strong>Period:</strong> ${data.effectiveFrom} to ${data.effectiveTo || 'Ongoing'}
+                                </div>
+                            </div>`;
+
+                        if (data.isTemporary) {
+                            currentShiftHtml += `
+                            <div class="alert alert-warning mt-2 p-2">
+                                <i class="fas fa-exclamation-triangle"></i>
+                                This employee is currently on a temporary assignment
+                            </div>`;
+                        }
+
+                        $('#currentShiftInfo').html(currentShiftHtml);
+
+                        // Set return shift if available
+                        if (data.returnToShiftId) {
+                            $('#returnToShiftId').val(data.returnToShiftId);
+                        }
+                    } else {
+                        $('#currentShiftInfo').html(`
+                            <div class="alert alert-info">
+                                <i class="fas fa-info-circle"></i> No current shift assigned
+                            </div>
+                        `);
+                    }
+                })
+                .fail(function() {
+                    $('#currentShiftInfo').html(`
+                        <div class="alert alert-danger">
+                            <i class="fas fa-exclamation-circle"></i> Failed to load current shift info
+                        </div>
+                    `);
+                });
+        }
+
+        // Calculate end date based on days
+        function updateEndDate() {
+            const startDate = $('#tempStartDate').val();
+            const days = parseInt($('#tempDays').val()) || 0;
+
+            if (startDate && days > 0) {
+                const start = new Date(startDate);
+                const end = new Date(start);
+                end.setDate(start.getDate() + days - 1);
+
+                $('#tempEndDateAuto').val(formatDate(end));
+                $('#returnDate').val(formatDate(new Date(end.getTime() + 86400000))); // Next day
+                updateSummary();
+            }
+        }
+
+        // Update date range when dates change
+        function updateDateRange() {
+            const startDate = $('#tempStartDateRange').val();
+            const endDate = $('#tempEndDateRange').val();
+
+            if (startDate && endDate) {
+                const start = new Date(startDate);
+                const end = new Date(endDate);
+                const days = Math.ceil((end - start) / (1000 * 60 * 60 * 24)) + 1;
+
+                $('#tempDays').val(days);
+                $('#tempStartDate').val(startDate);
+                $('#tempEndDateAuto').val(endDate);
+                $('#returnDate').val(formatDate(new Date(end.getTime() + 86400000)));
+                updateSummary();
+            }
+        }
+
+        // Update assignment summary
+        function updateSummary() {
+            const shiftName = $('#tempShiftId option:selected').text().split('(')[0].trim();
+            const startDate = $('#tempStartDate').val();
+            const endDate = $('#tempEndDateAuto').val();
+            const days = $('#tempDays').val();
+            const returnToShiftId = $('#returnToShiftId').val();
+            const returnShiftName = $('#returnToShiftId option:selected').text();
+
+            let summaryHtml = '';
+
+            if (shiftName && startDate && endDate) {
+                summaryHtml = `
+                    <ul class="mb-0">
+                        <li><strong>Temporary Shift:</strong> ${shiftName}</li>
+                        <li><strong>Duration:</strong> ${days} days (${startDate} to ${endDate})</li>`;
+
+                if ($('#chkReturnToPrevious').is(':checked') && returnToShiftId) {
+                    summaryHtml += `<li><strong>Return to:</strong> ${returnShiftName} after temporary period</li>`;
+                } else {
+                    summaryHtml += `<li><strong>Return:</strong> No return shift selected</li>`;
+                }
+
+                summaryHtml += `</ul>`;
+            } else {
+                summaryHtml = 'Please fill all required fields';
+            }
+
+            $('#assignmentSummary').html(summaryHtml);
+        }
+
+        // Save temporary assignment
+        function saveTemporaryAssignment() {
+            // Validation
+            const shiftId = $('#tempShiftId').val();
+            const startDate = $('#tempStartDate').val();
+            const endDate = $('#tempEndDateAuto').val();
+            const days = $('#tempDays').val();
+            const returnToShiftId = $('#chkReturnToPrevious').is(':checked') ? $('#returnToShiftId').val() : null;
+
+            if (!shiftId) {
+                toastr.error('Please select a temporary shift');
+                return;
+            }
+
+            if (!startDate || !endDate || !days || parseInt(days) <= 0) {
+                toastr.error('Please enter valid duration');
+                return;
+            }
+
+            if (!confirm(`Assign ${tempEmployeeName} to temporary shift for ${days} days?`)) {
+                return;
+            }
+
+            // Prepare data
+            const data = {
+                employeeId: tempEmployeeId,
+                shiftId: parseInt(shiftId),
+                startDate: startDate,
+                endDate: endDate,
+                returnToShiftId: returnToShiftId ? parseInt(returnToShiftId) : null
+            };
+
+            // Send request
+            $.ajax({
+                url: '/Shift/AssignTemporaryShift',
+                type: 'POST',
+                contentType: 'application/json',
+                data: JSON.stringify(data),
+                success: function(res) {
+                    if (res.success) {
+                        toastr.success('Temporary shift assigned successfully');
+                        $('#tempAssignModal').modal('hide');
+                        setTimeout(() => location.reload(), 1500);
+                    } else {
+                        toastr.error(res.message || 'Failed to assign temporary shift');
+                    }
+                },
+                error: function() {
+                    toastr.error('Server error occurred');
+                }
+            });
+        }
+
+        // Helper functions
+        function getTodayDate() {
+            const today = new Date();
+            return today.toISOString().split('T')[0];
+        }
+
+        function formatDate(date) {
+            return date.toISOString().split('T')[0];
+        }
+
+        // Event Listeners
         $(document).ready(function() {
-            // Auto-refresh every 30 seconds to show latest assignments
-            setInterval(() => {
-                window.location.reload();
-            }, 30000);
+            // Duration type toggle
+            $('input[name="durationType"]').change(function() {
+                if ($(this).val() === 'days') {
+                    $('#daysSection').show();
+                    $('#datesSection').hide();
+                } else {
+                    $('#daysSection').hide();
+                    $('#datesSection').show();
+                }
+                updateSummary();
+            });
+
+            // Days change
+            $('#tempDays').on('input', updateEndDate);
+            $('#tempStartDate').change(updateEndDate);
+
+            // Date range change
+            $('#tempStartDateRange, #tempEndDateRange').change(updateDateRange);
+
+            // Return option toggle
+            $('#chkReturnToPrevious').change(function() {
+                $('#returnShiftSection').toggle(this.checked);
+                updateSummary();
+            });
+
+            // Form changes trigger summary update
+            $('#tempShiftId, #returnToShiftId').change(updateSummary);
+
+            // Auto-refresh every 30 seconds
+            // setInterval(() => {
+            //     window.location.reload();
+            // }, 30000);
         });
     </script>
 }

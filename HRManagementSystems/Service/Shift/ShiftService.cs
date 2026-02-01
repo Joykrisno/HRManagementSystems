@@ -495,5 +495,128 @@ namespace HRManagementSystems.Service.Shift
                 return new Dictionary<string, int>();
             }
         }
+
+
+        // ================= TEMPORARY SHIFT METHODS =================
+
+        public async Task<bool> AssignTemporaryShiftAsync(int employeeId, int shiftId,DateTime startDate, DateTime endDate, int? returnToShiftId)
+        {
+            try
+            {
+                // 1. Store the current shift as previous (so we can return later)
+                var currentShift = await GetCurrentEmployeeShiftAsync(employeeId);
+                if (currentShift != null)
+                {
+                    currentShift.IsCurrent = false;
+                    currentShift.EffectiveTo = startDate.AddDays(-1);
+                }
+
+                // 2. Create temporary shift assignment
+                var tempShift = new EmployeeShift
+                {
+                    EmployeeId = employeeId,
+                    ShiftId = shiftId,
+                    EffectiveFrom = startDate,
+                    EffectiveTo = endDate,
+                    IsCurrent = true,
+                    CreatedDate = DateTime.Now,
+                    IsTemporary = true,
+                    ReturnToShiftId = returnToShiftId,
+                    ReturnDate = endDate.AddDays(1)
+                };
+
+                _context.EmployeeShifts.Add(tempShift);
+
+                // 3. Update employee's current shift in Employees table
+                var employee = await _context.Employees.FindAsync(employeeId);
+                if (employee != null)
+                {
+                    employee.ShiftId = shiftId;
+                }
+
+                await _context.SaveChangesAsync();
+                return true;
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, $"Error assigning temporary shift to employee {employeeId}");
+                return false;
+            }
+        }
+
+        public async Task<bool> EndTemporaryShiftAsync(int employeeId, DateTime endDate)
+        {
+            try
+            {
+                // Find the temporary shift
+                var tempShift = await _context.EmployeeShifts
+                    .Include(es => es.Employee)
+                    .Where(es => es.EmployeeId == employeeId &&
+                                es.IsCurrent &&
+                                es.IsTemporary &&
+                                es.EffectiveTo.HasValue &&
+                                es.EffectiveTo.Value.Date == endDate.Date)
+                    .FirstOrDefaultAsync();
+
+                if (tempShift == null)
+                    return false;
+
+                // End the temporary shift
+                tempShift.IsCurrent = false;
+
+                // Return to original shift if specified
+                if (tempShift.ReturnToShiftId.HasValue)
+                {
+                    var returnShift = new EmployeeShift
+                    {
+                        EmployeeId = employeeId,
+                        ShiftId = tempShift.ReturnToShiftId.Value,
+                        EffectiveFrom = endDate.AddDays(1),
+                        IsCurrent = true,
+                        CreatedDate = DateTime.Now
+                    };
+
+                    _context.EmployeeShifts.Add(returnShift);
+
+                    // Update employee's shift
+                    tempShift.Employee.ShiftId = tempShift.ReturnToShiftId.Value;
+                }
+
+                await _context.SaveChangesAsync();
+                return true;
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, $"Error ending temporary shift for employee {employeeId}");
+                return false;
+            }
+        }
+
+        public async Task<bool> CheckAndProcessExpiredTemporaryShiftsAsync()
+        {
+            try
+            {
+                var today = DateTime.Today;
+                var expiredShifts = await _context.EmployeeShifts
+                    .Include(es => es.Employee)
+                    .Where(es => es.IsCurrent &&
+                                es.IsTemporary &&
+                                es.EffectiveTo.HasValue &&
+                                es.EffectiveTo.Value.Date < today)
+                    .ToListAsync();
+
+                foreach (var shift in expiredShifts)
+                {
+                    await EndTemporaryShiftAsync(shift.EmployeeId, shift.EffectiveTo.Value);
+                }
+
+                return expiredShifts.Any();
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Error processing expired temporary shifts");
+                return false;
+            }
+        }
     }
 }

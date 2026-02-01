@@ -23,6 +23,10 @@ namespace HRManagementSystems.Models
 
         public DateTime CreatedDate { get; set; } = DateTime.Now;
 
+        // Add these properties to existing EmployeeShift class
+        public bool IsTemporary { get; set; }
+        public int? ReturnToShiftId { get; set; }
+        public DateTime? ReturnDate { get; set; }
         // Navigation
         [ForeignKey("EmployeeId")]
         public virtual Employee Employee { get; set; }
