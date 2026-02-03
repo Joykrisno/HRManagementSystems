@@ -5,8 +5,10 @@ using HRManagementSystems.Service.Dashboard;
 using HRManagementSystems.Service.Device;
 using HRManagementSystems.Service.EmployeeService;
 using HRManagementSystems.Service.LeaveApply;
+using HRManagementSystems.Service.Report;
 using HRManagementSystems.Service.Shift;
 using HRManagementSystems.Service.UserManagement;
+using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.EntityFrameworkCore;
 
 namespace HRManagementSystems
@@ -46,6 +48,7 @@ namespace HRManagementSystems
             // Program.cs
             builder.Services.AddScoped<IShiftService, ShiftService>();
             builder.Services.AddScoped<IUserService, UserService>();
+            builder.Services.AddScoped<IReport, ReportService>();
 
             var app = builder.Build();
 

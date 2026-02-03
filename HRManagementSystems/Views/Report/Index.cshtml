@@ -1,515 +1,351 @@
-﻿@{
-    ViewData["Title"] = "Reports Dashboard";
-    var role = ViewBag.Role as string;
-    var isAdmin = role == "Admin";
+﻿@model HRManagementSystems.Models.ViewModels.AttendanceReportViewModel
+
+@{
+    ViewData["Title"] = "Attendance Report";
+    var isPostRequest = ViewContext.HttpContext.Request.Method == "POST";
 }
 
 <div class="container-fluid">
-    <!-- Page Header -->
     <div class="d-flex justify-content-between align-items-center mb-4">
+        <h3><i class="fas fa-calendar-alt"></i> Attendance Report</h3>
         <div>
-            <h1 class="h3 mb-0 text-gray-800">Reports Dashboard</h1>
-            <p class="text-muted">Generate and analyze various reports</p>
-        </div>
-        <div>
-            <button class="btn btn-primary" onclick="exportDashboard()">
-                <i class="fas fa-download me-2"></i>Export Dashboard
+            <button class="btn btn-outline-primary" onclick="window.print()">
+                <i class="fas fa-print"></i> Print
             </button>
         </div>
     </div>
 
-    <!-- Quick Stats -->
-    <div class="row mb-4">
-        <div class="col-xl-3 col-md-6 mb-4">
-            <div class="card border-left-primary shadow h-100 py-2">
-                <div class="card-body">
-                    <div class="row no-gutters align-items-center">
-                        <div class="col mr-2">
-                            <div class="text-xs font-weight-bold text-primary text-uppercase mb-1">
-                                Today's Present
-                            </div>
-                            <div class="h5 mb-0 font-weight-bold text-gray-800" id="todayPresent">0</div>
-                        </div>
-                        <div class="col-auto">
-                            <i class="fas fa-user-check fa-2x text-gray-300"></i>
+    <div class="card mb-4">
+        <div class="card-header">
+            <h5><i class="fas fa-filter"></i> Filter Criteria</h5>
+        </div>
+        <div class="card-body">
+            <form method="post" asp-action="AttendanceReport" id="filterForm">
+                <div class="row">
+                    <div class="col-md-3">
+                        <div class="form-group">
+                            <label asp-for="FromDate">From Date</label>
+                            <input type="date" asp-for="FromDate" class="form-control"
+                                   value="@(Model?.FromDate.ToString("yyyy-MM-dd") ?? DateTime.Today.AddDays(-7).ToString("yyyy-MM-dd"))" />
                         </div>
                     </div>
-                </div>
-            </div>
-        </div>
-
-        <div class="col-xl-3 col-md-6 mb-4">
-            <div class="card border-left-success shadow h-100 py-2">
-                <div class="card-body">
-                    <div class="row no-gutters align-items-center">
-                        <div class="col mr-2">
-                            <div class="text-xs font-weight-bold text-success text-uppercase mb-1">
-                                Pending Leaves
-                            </div>
-                            <div class="h5 mb-0 font-weight-bold text-gray-800" id="pendingLeaves">0</div>
-                        </div>
-                        <div class="col-auto">
-                            <i class="fas fa-clock fa-2x text-gray-300"></i>
+                    <div class="col-md-3">
+                        <div class="form-group">
+                            <label asp-for="ToDate">To Date</label>
+                            <input type="date" asp-for="ToDate" class="form-control"
+                                   value="@(Model?.ToDate.ToString("yyyy-MM-dd") ?? DateTime.Today.ToString("yyyy-MM-dd"))" />
                         </div>
                     </div>
-                </div>
-            </div>
-        </div>
-
-        <div class="col-xl-3 col-md-6 mb-4">
-            <div class="card border-left-warning shadow h-100 py-2">
-                <div class="card-body">
-                    <div class="row no-gutters align-items-center">
-                        <div class="col mr-2">
-                            <div class="text-xs font-weight-bold text-warning text-uppercase mb-1">
-                                This Month Attendance
-                            </div>
-                            <div class="h5 mb-0 font-weight-bold text-gray-800" id="monthAttendance">0</div>
-                        </div>
-                        <div class="col-auto">
-                            <i class="fas fa-calendar-alt fa-2x text-gray-300"></i>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </div>
-
-        <div class="col-xl-3 col-md-6 mb-4">
-            <div class="card border-left-info shadow h-100 py-2">
-                <div class="card-body">
-                    <div class="row no-gutters align-items-center">
-                        <div class="col mr-2">
-                            <div class="text-xs font-weight-bold text-info text-uppercase mb-1">
-                                Monthly Overtime
-                            </div>
-                            <div class="h5 mb-0 font-weight-bold text-gray-800" id="monthOvertime">0 hrs</div>
-                        </div>
-                        <div class="col-auto">
-                            <i class="fas fa-clock fa-2x text-gray-300"></i>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </div>
-    </div>
-
-    <!-- Report Cards -->
-    <div class="row">
-        <!-- Attendance Report -->
-        <div class="col-lg-4 mb-4">
-            <div class="card shadow">
-                <div class="card-header py-3 d-flex flex-row align-items-center justify-content-between">
-                    <h6 class="m-0 font-weight-bold text-primary">
-                        <i class="fas fa-calendar-check me-2"></i>Attendance Report
-                    </h6>
-                    <i class="fas fa-chart-bar text-gray-400"></i>
-                </div>
-                <div class="card-body">
-                    <p class="card-text">Generate detailed attendance reports with filters.</p>
-                    <div class="mb-3">
-                        <a href="/Report/Attendance" class="btn btn-primary btn-block">
-                            <i class="fas fa-file-alt me-2"></i>Generate Report
-                        </a>
-                    </div>
-                    <small class="text-muted">
-                        <i class="fas fa-info-circle me-1"></i>
-                        Filter by employee, department, date range, and status.
-                    </small>
-                </div>
-            </div>
-        </div>
-
-        <!-- Leave Report -->
-        <div class="col-lg-4 mb-4">
-            <div class="card shadow">
-                <div class="card-header py-3 d-flex flex-row align-items-center justify-content-between">
-                    <h6 class="m-0 font-weight-bold text-success">
-                        <i class="fas fa-umbrella-beach me-2"></i>Leave Report
-                    </h6>
-                    <i class="fas fa-chart-pie text-gray-400"></i>
-                </div>
-                <div class="card-body">
-                    <p class="card-text">Analyze leave patterns and utilization.</p>
-                    <div class="mb-3">
-                        <a href="/Report/Leave" class="btn btn-success btn-block">
-                            <i class="fas fa-file-alt me-2"></i>Generate Report
-                        </a>
-                    </div>
-                    <small class="text-muted">
-                        <i class="fas fa-info-circle me-1"></i>
-                        Filter by leave type, status, and date range.
-                    </small>
-                </div>
-            </div>
-        </div>
-
-        <!-- Employee Leave Summary -->
-        <div class="col-lg-4 mb-4">
-            <div class="card shadow">
-                <div class="card-header py-3 d-flex flex-row align-items-center justify-content-between">
-                    <h6 class="m-0 font-weight-bold text-info">
-                        <i class="fas fa-user-tie me-2"></i>Employee Leave Summary
-                    </h6>
-                    <i class="fas fa-users text-gray-400"></i>
-                </div>
-                <div class="card-body">
-                    <p class="card-text">View leave balance and utilization by employee.</p>
-                    <div class="mb-3">
-                        <a href="/Report/EmployeeLeaveSummary" class="btn btn-info btn-block">
-                            <i class="fas fa-file-alt me-2"></i>Generate Report
-                        </a>
-                    </div>
-                    <small class="text-muted">
-                        <i class="fas fa-info-circle me-1"></i>
-                        Summary of leave allocation and usage.
-                    </small>
-                </div>
-            </div>
-        </div>
-
-        <!-- Monthly Attendance -->
-        <div class="col-lg-4 mb-4">
-            <div class="card shadow">
-                <div class="card-header py-3 d-flex flex-row align-items-center justify-content-between">
-                    <h6 class="m-0 font-weight-bold text-warning">
-                        <i class="fas fa-chart-line me-2"></i>Monthly Attendance
-                    </h6>
-                    <i class="fas fa-calendar text-gray-400"></i>
-                </div>
-                <div class="card-body">
-                    <p class="card-text">Monthly attendance summary with trends.</p>
-                    <div class="mb-3">
-                        <a href="/Report/MonthlyAttendance" class="btn btn-warning btn-block">
-                            <i class="fas fa-file-alt me-2"></i>Generate Report
-                        </a>
-                    </div>
-                    <small class="text-muted">
-                        <i class="fas fa-info-circle me-1"></i>
-                        Monthly breakdown by department.
-                    </small>
-                </div>
-            </div>
-        </div>
-
-        <!-- Shift Wise Report -->
-        <div class="col-lg-4 mb-4">
-            <div class="card shadow">
-                <div class="card-header py-3 d-flex flex-row align-items-center justify-content-between">
-                    <h6 class="m-0 font-weight-bold text-danger">
-                        <i class="fas fa-clock me-2"></i>Shift Wise Report
-                    </h6>
-                    <i class="fas fa-business-time text-gray-400"></i>
-                </div>
-                <div class="card-body">
-                    <p class="card-text">Attendance analysis by shift.</p>
-                    <div class="mb-3">
-                        <a href="/Report/ShiftWise" class="btn btn-danger btn-block">
-                            <i class="fas fa-file-alt me-2"></i>Generate Report
-                        </a>
-                    </div>
-                    <small class="text-muted">
-                        <i class="fas fa-info-circle me-1"></i>
-                        Compare attendance across different shifts.
-                    </small>
-                </div>
-            </div>
-        </div>
-
-        <!-- Late & Early Report -->
-        <div class="col-lg-4 mb-4">
-            <div class="card shadow">
-                <div class="card-header py-3 d-flex flex-row align-items-center justify-content-between">
-                    <h6 class="m-0 font-weight-bold text-secondary">
-                        <i class="fas fa-exclamation-triangle me-2"></i>Late & Early Report
-                    </h6>
-                    <i class="fas fa-running text-gray-400"></i>
-                </div>
-                <div class="card-body">
-                    <p class="card-text">Track late arrivals and early departures.</p>
-                    <div class="mb-3">
-                        <a href="/Report/LateAndEarly" class="btn btn-secondary btn-block">
-                            <i class="fas fa-file-alt me-2"></i>Generate Report
-                        </a>
-                    </div>
-                    <small class="text-muted">
-                        <i class="fas fa-info-circle me-1"></i>
-                        Identify punctuality issues.
-                    </small>
-                </div>
-            </div>
-        </div>
-
-        <!-- Overtime Report -->
-        <div class="col-lg-4 mb-4">
-            <div class="card shadow">
-                <div class="card-header py-3 d-flex flex-row align-items-center justify-content-between">
-                    <h6 class="m-0 font-weight-bold text-dark">
-                        <i class="fas fa-money-bill-wave me-2"></i>Overtime Report
-                    </h6>
-                    <i class="fas fa-coins text-gray-400"></i>
-                </div>
-                <div class="card-body">
-                    <p class="card-text">Overtime hours and cost analysis.</p>
-                    <div class="mb-3">
-                        <a href="/Report/Overtime" class="btn btn-dark btn-block">
-                            <i class="fas fa-file-alt me-2"></i>Generate Report
-                        </a>
-                    </div>
-                    <small class="text-muted">
-                        <i class="fas fa-info-circle me-1"></i>
-                        Calculate overtime cost and hours.
-                    </small>
-                </div>
-            </div>
-        </div>
-
-        <!-- Department Wise Report -->
-        <div class="col-lg-4 mb-4">
-            <div class="card shadow">
-                <div class="card-header py-3 d-flex flex-row align-items-center justify-content-between">
-                    <h6 class="m-0 font-weight-bold text-primary">
-                        <i class="fas fa-building me-2"></i>Department Wise
-                    </h6>
-                    <i class="fas fa-sitemap text-gray-400"></i>
-                </div>
-                <div class="card-body">
-                    <p class="card-text">Department-wise attendance comparison.</p>
-                    <div class="mb-3">
-                        <a href="/Report/DepartmentWise" class="btn btn-primary btn-block">
-                            <i class="fas fa-file-alt me-2"></i>Generate Report
-                        </a>
-                    </div>
-                    <small class="text-muted">
-                        <i class="fas fa-info-circle me-1"></i>
-                        Compare performance across departments.
-                    </small>
-                </div>
-            </div>
-        </div>
-
-        <!-- Custom Report -->
-        <div class="col-lg-4 mb-4">
-            <div class="card shadow border-primary">
-                <div class="card-header py-3 d-flex flex-row align-items-center justify-content-between bg-primary text-white">
-                    <h6 class="m-0 font-weight-bold">
-                        <i class="fas fa-cogs me-2"></i>Custom Report
-                    </h6>
-                    <i class="fas fa-magic"></i>
-                </div>
-                <div class="card-body">
-                    <p class="card-text">Create custom reports with advanced filters.</p>
-                    <div class="mb-3">
-                        <button class="btn btn-outline-primary btn-block" onclick="openCustomReportModal()">
-                            <i class="fas fa-plus-circle me-2"></i>Create Custom Report
-                        </button>
-                    </div>
-                    <small class="text-muted">
-                        <i class="fas fa-info-circle me-1"></i>
-                        Select specific columns and filters.
-                    </small>
-                </div>
-            </div>
-        </div>
-    </div>
-</div>
-
-<!-- Custom Report Modal -->
-<div class="modal fade" id="customReportModal" tabindex="-1">
-    <div class="modal-dialog modal-lg">
-        <div class="modal-content">
-            <div class="modal-header bg-primary text-white">
-                <h5 class="modal-title">
-                    <i class="fas fa-cogs me-2"></i>Create Custom Report
-                </h5>
-                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
-            </div>
-            <div class="modal-body">
-                <form id="customReportForm">
-                    <div class="row">
-                        <div class="col-md-6 mb-3">
-                            <label class="form-label">Report Type</label>
-                            <select class="form-select" id="reportType" required>
-                                <option value="">Select Report Type</option>
-                                <option value="attendance">Attendance</option>
-                                <option value="leave">Leave</option>
-                                <option value="overtime">Overtime</option>
-                                <option value="late">Late & Early</option>
-                            </select>
-                        </div>
-                        <div class="col-md-6 mb-3">
-                            <label class="form-label">Export Format</label>
-                            <select class="form-select" id="exportFormat">
-                                <option value="excel">Excel (.xlsx)</option>
-                                <option value="pdf">PDF (.pdf)</option>
-                                <option value="csv">CSV (.csv)</option>
+                    <div class="col-md-3">
+                        <div class="form-group">
+                            <label asp-for="ShiftId">Shift</label>
+                            <select asp-for="ShiftId" class="form-control">
+                                <option value="">All Shifts</option>
+                                <option value="1">Morning Shift</option>
+                                <option value="2">Evening Shift</option>
+                                <option value="3">Night Shift</option>
                             </select>
                         </div>
                     </div>
-
-                    <div class="row">
-                        <div class="col-md-6 mb-3">
-                            <label class="form-label">From Date</label>
-                            <input type="date" class="form-control" id="fromDate" required>
-                        </div>
-                        <div class="col-md-6 mb-3">
-                            <label class="form-label">To Date</label>
-                            <input type="date" class="form-control" id="toDate" required>
+                    <div class="col-md-3">
+                        <div class="form-group">
+                            <label asp-for="Department">Department</label>
+                            <input asp-for="Department" class="form-control"
+                                   placeholder="Enter department"
+                                   value="@Model?.Department" />
                         </div>
                     </div>
+                </div>
+                <div class="mt-3">
+                    <button type="submit" class="btn btn-primary me-2">
+                        <i class="fas fa-search"></i> Generate Report
+                    </button>
 
-                    <div class="mb-3">
-                        <label class="form-label">Select Columns</label>
-                        <div class="border rounded p-3" style="max-height: 200px; overflow-y: auto;">
-                            <div class="form-check">
-                                <input class="form-check-input" type="checkbox" value="employeeCode" checked>
-                                <label class="form-check-label">Employee Code</label>
-                            </div>
-                            <div class="form-check">
-                                <input class="form-check-input" type="checkbox" value="employeeName" checked>
-                                <label class="form-check-label">Employee Name</label>
-                            </div>
-                            <div class="form-check">
-                                <input class="form-check-input" type="checkbox" value="department" checked>
-                                <label class="form-check-label">Department</label>
-                            </div>
-                            <div class="form-check">
-                                <input class="form-check-input" type="checkbox" value="date" checked>
-                                <label class="form-check-label">Date</label>
-                            </div>
-                            <div class="form-check">
-                                <input class="form-check-input" type="checkbox" value="inTime">
-                                <label class="form-check-label">In Time</label>
-                            </div>
-                            <div class="form-check">
-                                <input class="form-check-input" type="checkbox" value="outTime">
-                                <label class="form-check-label">Out Time</label>
-                            </div>
-                            <div class="form-check">
-                                <input class="form-check-input" type="checkbox" value="workingHours">
-                                <label class="form-check-label">Working Hours</label>
-                            </div>
-                            <div class="form-check">
-                                <input class="form-check-input" type="checkbox" value="status">
-                                <label class="form-check-label">Status</label>
-                            </div>
-                        </div>
-                    </div>
+                    <button type="button" onclick="exportToPdf()" class="btn btn-danger me-2">
+                        <i class="fas fa-file-pdf"></i> Export PDF
+                    </button>
 
-                    <div class="form-check mb-3">
-                        <input class="form-check-input" type="checkbox" id="includeCharts">
-                        <label class="form-check-label" for="includeCharts">
-                            Include Charts in Report
-                        </label>
-                    </div>
-                </form>
-            </div>
-            <div class="modal-footer">
-                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
-                <button type="button" class="btn btn-primary" onclick="generateCustomReport()">
-                    <i class="fas fa-play me-2"></i>Generate Report
-                </button>
-            </div>
+                    <button type="button" onclick="exportToExcel()" class="btn btn-success">
+                        <i class="fas fa-file-excel"></i> Export Excel
+                    </button>
+                </div>
+            </form>
         </div>
     </div>
+
+    @if (Model != null && Model.ReportItems != null && Model.ReportItems.Any())
+    {
+        <!-- Summary Alert -->
+        <div class="alert alert-info">
+            <strong>Period:</strong> @Model.FromDate.ToString("dd-MMM-yyyy") to @Model.ToDate.ToString("dd-MMM-yyyy") |
+            <strong>Department:</strong> @(string.IsNullOrEmpty(Model.Department) ? "All" : Model.Department) |
+            <strong>Shift:</strong> @(string.IsNullOrEmpty(Model.ShiftName) ? "All" : Model.ShiftName) |
+            <strong>Generated:</strong> @Model.ReportDate.ToString("dd-MMM-yyyy hh:mm tt")
+        </div>
+
+        <div class="table-responsive">
+            <table class="table table-bordered table-striped table-hover" id="attendanceReportTable">
+                <thead class="table-dark">
+                    <tr>
+                        <th>Date</th>
+                        <th>Employee Code</th>
+                        <th>Employee Name</th>
+                        <th>Department</th>
+                        <th>Designation</th>
+                        <th>Shift</th>
+                        <th>In Time</th>
+                        <th>Out Time</th>
+                        <th>Working Hours</th>
+                        <th>Late By</th>
+                        <th>Early By</th>
+                        <th>Overtime</th>
+                        <th>Status</th>
+                        <th>Remarks</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var item in Model.ReportItems)
+                    {
+                        <tr>
+                            <td>@item.Date.ToString("dd-MMM-yyyy")</td>
+                            <td>@item.EmployeeCode</td>
+                            <td>@item.EmployeeName</td>
+                            <td>@item.Department</td>
+                            <td>@item.Designation</td>
+                            <td>@item.ShiftName</td>
+                            <td>@(item.InTime?.ToString("hh:mm tt") ?? "-")</td>
+                            <td>@(item.OutTime?.ToString("hh:mm tt") ?? "-")</td>
+                            <td>@item.WorkingHours.ToString("0.00") hrs</td>
+                            <td>@item.LateBy</td>
+                            <td>@item.EarlyBy</td>
+                            <td>@item.Overtime</td>
+                            <td>
+                                <span class="badge @(item.Status == "Present" ? "bg-success" :
+                                                                                        item.Status == "Absent" ? "bg-danger" :
+                                                                                        item.Status == "Half Day" ? "bg-warning" :
+                                                                                        "bg-secondary")">
+                            @item.Status
+                        </span>
+                    </td>
+                    <td>@item.Remarks</td>
+                </tr>
+                                }
+                </tbody>
+            </table>
+        </div>
+
+        <!-- Summary Cards -->
+        <div class="row mt-4">
+            <div class="col-md-6">
+                <div class="card">
+                    <div class="card-header bg-primary text-white">
+                        <h5 class="mb-0"><i class="fas fa-chart-pie"></i> Attendance Summary</h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="row">
+                            <div class="col-md-4 text-center">
+                                <div class="p-3 border rounded bg-light">
+                                    <h3 class="text-success">@Model.PresentCount</h3>
+                                    <p class="mb-0">Present</p>
+                                </div>
+                            </div>
+                            <div class="col-md-4 text-center">
+                                <div class="p-3 border rounded bg-light">
+                                    <h3 class="text-danger">@Model.AbsentCount</h3>
+                                    <p class="mb-0">Absent</p>
+                                </div>
+                            </div>
+                            <div class="col-md-4 text-center">
+                                <div class="p-3 border rounded bg-light">
+                                    <h3 class="text-warning">@Model.HalfDayCount</h3>
+                                    <p class="mb-0">Half Day</p>
+                                </div>
+                            </div>
+                        </div>
+                        <hr>
+                        <div class="row mt-2">
+                            <div class="col-md-6">
+                                <p><strong>Total Employees:</strong> @Model.TotalEmployees</p>
+                                <p><strong>Total Records:</strong> @Model.TotalRecords</p>
+                                <p><strong>Total Working Days:</strong> @Model.TotalWorkingDays</p>
+                            </div>
+                            <div class="col-md-6">
+                                @if (Model.Summary != null)
+                                {
+                                    <p><strong>Total Working Hours:</strong> @Model.Summary.TotalWorkingHours.ToString("0.00") hrs</p>
+                                    <p><strong>Average Hours/Day:</strong> @Model.Summary.AverageWorkingHours.ToString("0.00") hrs</p>
+                                    <p><strong>Total Late Entries:</strong> @Model.Summary.TotalLate</p>
+                                }
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-md-6">
+                <div class="card">
+                    <div class="card-header bg-info text-white">
+                        <h5 class="mb-0"><i class="fas fa-chart-bar"></i> Statistics</h5>
+                    </div>
+                    <div class="card-body">
+                        <canvas id="attendanceChart" width="400" height="200"></canvas>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Footer -->
+        <div class="mt-5 text-center text-muted">
+            <p>Report generated on: @Model.ReportDate.ToString("dd-MMM-yyyy hh:mm tt")</p>
+            <p class="small">© @DateTime.Now.Year - HR Management System. All rights reserved.</p>
+        </div>
+    }
+    else if (isPostRequest)
+    {
+        <div class="alert alert-warning">
+            <i class="fas fa-exclamation-triangle"></i> No attendance records found for the selected criteria.
+        </div>
+    }
+    else
+    {
+        <div class="alert alert-info">
+            <i class="fas fa-info-circle"></i> Select date range and other criteria to generate attendance report.
+        </div>
+    }
 </div>
 
 @section Scripts {
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     <script>
-        // Load dashboard stats
-        $(document).ready(function() {
-            loadDashboardStats();
-            // Refresh stats every 5 minutes
-            setInterval(loadDashboardStats, 300000);
+        // Set default dates (last 7 days)
+        document.addEventListener('DOMContentLoaded', function() {
+            const today = new Date().toISOString().split('T')[0];
+            const lastWeek = new Date();
+            lastWeek.setDate(lastWeek.getDate() - 7);
+            const lastWeekStr = lastWeek.toISOString().split('T')[0];
+
+            // Only set if value is not already set
+            const fromDateInput = document.getElementById('FromDate');
+            const toDateInput = document.getElementById('ToDate');
+
+            if (fromDateInput && !fromDateInput.value) {
+                fromDateInput.value = lastWeekStr;
+            }
+            if (toDateInput && !toDateInput.value) {
+                toDateInput.value = today;
+            }
         });
 
-        function loadDashboardStats() {
-            $.ajax({
-                url: '/Report/Dashboard',
-                type: 'GET',
-                success: function(data) {
-                    if (data) {
-                        $('#todayPresent').text(data.presentToday || 0);
-                        $('#pendingLeaves').text(data.pendingLeaveRequests || 0);
-                        $('#monthAttendance').text(data.attendanceThisMonth || 0);
-                        $('#monthOvertime').text((data.overtimeThisMonth || 0) + ' hrs');
-                    }
-                }
-            });
-        }
+        function exportToPdf() {
+            // Get filter values from the form
+            const form = document.getElementById('filterForm');
+            const formData = new FormData(form);
 
-        function openCustomReportModal() {
-            // Set default dates
-            const today = new Date();
-            const firstDay = new Date(today.getFullYear(), today.getMonth(), 1);
-            const lastDay = new Date(today.getFullYear(), today.getMonth() + 1, 0);
+            // Create hidden form for PDF export
+            const pdfForm = document.createElement('form');
+            pdfForm.method = 'POST';
+            pdfForm.action = '@Url.Action("ExportAttendancePDF", "Report")';
 
-            $('#fromDate').val(formatDate(firstDay));
-            $('#toDate').val(formatDate(lastDay));
-
-            const modal = new bootstrap.Modal(document.getElementById('customReportModal'));
-            modal.show();
-        }
-
-        function formatDate(date) {
-            return date.toISOString().split('T')[0];
-        }
-
-        function generateCustomReport() {
-            const form = document.getElementById('customReportForm');
-            if (!form.checkValidity()) {
-                form.reportValidity();
-                return;
+            for (const [key, value] of formData.entries()) {
+                const input = document.createElement('input');
+                input.type = 'hidden';
+                input.name = key;
+                input.value = value;
+                pdfForm.appendChild(input);
             }
 
-            const selectedColumns = [];
-            $('.form-check-input:checked').each(function() {
-                selectedColumns.push($(this).val());
-            });
-
-            const request = {
-                reportType: $('#reportType').val(),
-                fromDate: $('#fromDate').val(),
-                toDate: $('#toDate').val(),
-                exportFormat: $('#exportFormat').val(),
-                columns: selectedColumns,
-                includeCharts: $('#includeCharts').is(':checked')
-            };
-
-            // Show loading
-            const btn = $('.modal-footer .btn-primary');
-            const originalText = btn.html();
-            btn.html('<i class="fas fa-spinner fa-spin me-2"></i>Generating...');
-            btn.prop('disabled', true);
-
-            $.ajax({
-                url: '/Report/GenerateCustom',
-                type: 'POST',
-                contentType: 'application/json',
-                data: JSON.stringify(request),
-                success: function(response) {
-                    if (response.success) {
-                        toastr.success('Report generated successfully!');
-                        // Close modal
-                        $('#customReportModal').modal('hide');
-                        // Here you would typically download the file
-                        // For now, just show success message
-                    } else {
-                        toastr.error(response.message || 'Failed to generate report');
-                    }
-                },
-                error: function() {
-                    toastr.error('Error generating report');
-                },
-                complete: function() {
-                    btn.html(originalText);
-                    btn.prop('disabled', false);
-                }
-            });
+            document.body.appendChild(pdfForm);
+            pdfForm.submit();
         }
 
-        function exportDashboard() {
-            // Implement dashboard export functionality
-            toastr.info('Export feature coming soon!');
+        function exportToExcel() {
+            // Get filter values from the form
+            const form = document.getElementById('filterForm');
+            const formData = new FormData(form);
+
+            // Create hidden form for Excel export
+            const excelForm = document.createElement('form');
+            excelForm.method = 'POST';
+            excelForm.action = '@Url.Action("ExportAttendanceExcel", "Report")';
+
+            for (const [key, value] of formData.entries()) {
+                const input = document.createElement('input');
+                input.type = 'hidden';
+                input.name = key;
+                input.value = value;
+                excelForm.appendChild(input);
+            }
+
+            document.body.appendChild(excelForm);
+            excelForm.submit();
+        }
+
+        // Initialize chart if we have data
+        @if (Model != null && Model.ReportItems != null && Model.ReportItems.Any())
+        {
+                <text>
+                document.addEventListener('DOMContentLoaded', function() {
+                    const ctx = document.getElementById('attendanceChart').getContext('2d');
+                    const attendanceChart = new Chart(ctx, {
+                        type: 'doughnut',
+                        data: {
+                            labels: ['Present', 'Absent', 'Half Day'],
+                            datasets: [{
+                                data: [@Model.PresentCount, @Model.AbsentCount, @Model.HalfDayCount],
+                                backgroundColor: [
+                                    'rgba(40, 167, 69, 0.8)',
+                                    'rgba(220, 53, 69, 0.8)',
+                                    'rgba(255, 193, 7, 0.8)'
+                                ],
+                                borderColor: [
+                                    'rgba(40, 167, 69, 1)',
+                                    'rgba(220, 53, 69, 1)',
+                                    'rgba(255, 193, 7, 1)'
+                                ],
+                                borderWidth: 1
+                            }]
+                        },
+                        options: {
+                            responsive: true,
+                            maintainAspectRatio: false,
+                            plugins: {
+                                legend: {
+                                    position: 'bottom',
+                                },
+                                tooltip: {
+                                    callbacks: {
+                                        label: function(context) {
+                                            const label = context.label || '';
+                                            const value = context.raw || 0;
+                                            const total = context.dataset.data.reduce((a, b) => a + b, 0);
+                                            const percentage = Math.round((value / total) * 100);
+                                            return `${label}: ${value} (${percentage}%)`;
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    });
+                });
+                </text>
+        }
+
+        // Auto-submit for export buttons if form is already submitted
+        @if (isPostRequest)
+        {
+                <text>
+                document.addEventListener('DOMContentLoaded', function() {
+                    // Store current filter values for export
+                    const filterForm = document.getElementById('filterForm');
+
+                    // Ensure export buttons use current filter values
+                    document.querySelectorAll('button[onclick^="export"]').forEach(button => {
+                        button.addEventListener('click', function(e) {
+                            // Form already has the current filter values
+                        });
+                    });
+                });
+                </text>
         }
     </script>
 }
