@@ -50,6 +50,8 @@ namespace HRManagementSystems
             builder.Services.AddScoped<IUserService, UserService>();
             builder.Services.AddScoped<IReport, ReportService>();
 
+            // Attendance service
+            builder.Services.AddScoped<AttendanceService>();
             var app = builder.Build();
 
             // ===== Configure HTTP request pipeline =====

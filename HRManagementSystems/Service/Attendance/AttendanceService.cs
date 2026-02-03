@@ -659,5 +659,36 @@ namespace HRManagementSystems.Service.Attendance
                 return new AttendanceSummary();
             }
         }
+
+        public async Task<string> GetAutoPunchTypeAndRowAsync(int employeeId, DateTime punchTime)
+        {
+            var today = punchTime.Date;
+
+            // আজকের সব attendance
+            var todayRecords = await _context.Attendances
+                .Where(a => a.EmployeeId == employeeId && a.PunchTime.Date == today)
+                .OrderByDescending(a => a.PunchTime)
+                .ToListAsync();
+
+            if (!todayRecords.Any())
+                return "IN"; // first punch today
+
+            var lastPunch = todayRecords.First();
+
+            // 10-minute rule
+            if ((punchTime - lastPunch.PunchTime).TotalMinutes < 10)
+                return null;
+
+            // OUT punch এর duplicate হলে update করতে হবে
+            if (lastPunch.PunchType == "OUT")
+                return "UPDATE_OUT";
+
+            // Toggle IN/OUT
+            return lastPunch.PunchType == "IN" ? "OUT" : "IN";
+        }
+
+
+
+
     }
 }
