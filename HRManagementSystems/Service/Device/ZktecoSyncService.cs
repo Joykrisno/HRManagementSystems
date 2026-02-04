@@ -16,7 +16,9 @@ namespace HRManagementSystems.Service.Device
         private const int DevicePort = 4370;
         private const int DeviceId = 1;
 
-        public ZktecoSyncService(DatabaseConnection context, AttendanceService attendanceService)
+        public ZktecoSyncService(
+            DatabaseConnection context,
+            AttendanceService attendanceService)
         {
             _context = context;
             _attendanceService = attendanceService;
@@ -28,25 +30,26 @@ namespace HRManagementSystems.Service.Device
 
             try
             {
-                // 1️⃣ Connect device
+                // 1️⃣ Connect to device
                 if (!_device.Connect_Net(DeviceIp, DevicePort))
-                    throw new Exception("Device connection failed");
+                    throw new Exception("Unable to connect to ZKTeco device");
 
                 _device.RegEvent(DeviceId, 65535);
                 _device.ReadAllGLogData(DeviceId);
+
+                // 2️⃣ Get last synced punch time
+                DateTime lastSyncedTime = await _context.Attendances
+                        .Where(a => a.DeviceId == DeviceId)
+                        .Select(a => (DateTime?)a.PunchTime)
+                        .MaxAsync()
+                    ?? DateTime.MinValue;
 
                 string userId;
                 int verifyMode, inOutMode;
                 int year, month, day, hour, minute, second;
                 int workCode = 0;
 
-                // 2️⃣ Last synced punch time
-                DateTime lastSyncedTime = await _context.Attendances
-                    .Where(a => a.DeviceId == DeviceId)
-                    .Select(a => (DateTime?)a.PunchTime)
-                    .MaxAsync() ?? DateTime.MinValue;
-
-                // 3️⃣ Read logs
+                // 3️⃣ Read punch logs from device
                 while (_device.SSR_GetGeneralLogData(
                     DeviceId,
                     out userId,
@@ -67,55 +70,53 @@ namespace HRManagementSystems.Service.Device
                     }
                     catch
                     {
-                        continue;
+                        continue; // skip invalid datetime
                     }
 
-                    // Skip old logs
+                    // Skip old punches
                     if (punchTime <= lastSyncedTime)
                         continue;
 
                     var employee = await _context.Employees
                         .FirstOrDefaultAsync(e => e.EmployeeCode == userId);
-
                     if (employee == null)
                         continue;
 
-                    // 🔹 Duplicate check: last punch for the same employee on the same day
+                    // 4️⃣ Get last punch of the same day
                     var lastPunch = await _context.Attendances
-                        .Where(a => a.EmployeeId == employee.EmployeeId && a.PunchTime.Date == punchTime.Date)
+                        .Where(a => a.EmployeeId == employee.EmployeeId &&
+                                    a.PunchTime.Date == punchTime.Date)
                         .OrderByDescending(a => a.PunchTime)
                         .FirstOrDefaultAsync();
 
-                    // 10-minute rule
-                    if (lastPunch != null && (punchTime - lastPunch.PunchTime).TotalMinutes < 10)
+                    // 5️⃣ Ignore punches within 10 minutes
+                    if (lastPunch != null &&
+                        (punchTime - lastPunch.PunchTime).TotalMinutes < 10)
                         continue;
 
-                    string punchType;
+                    // 6️⃣ Determine punch type
+                    string punchType = lastPunch == null ? "IN" : lastPunch.PunchType == "IN" ? "OUT" : "IN";
 
-                    if (lastPunch == null)
-                    {
-                        punchType = "IN"; // first punch of the day
-                    }
-                    else if (lastPunch.PunchType == "IN")
-                    {
-                        punchType = "OUT"; // toggle
-                    }
-                    else
-                    {
-                        punchType = "IN"; // toggle
-                    }
-
-                    // 🔹 If OUT punch and last OUT exists same day, update instead of insert
+                    // 🔹 7️⃣ Update existing OUT punch if duplicate
                     if (punchType == "OUT" && lastPunch != null && lastPunch.PunchType == "OUT")
                     {
                         lastPunch.PunchTime = punchTime;
                         lastPunch.VerifyMode = verifyMode;
                         lastPunch.WorkCode = workCode;
                         lastPunch.Remarks = "Updated OUT punch from device";
+
                         _context.Attendances.Update(lastPunch);
+
+                        // ✅ 8️⃣ Update DailyAttendance (calculate OutTime, WorkingHours, Late, Early)
+                        await _attendanceService.UpdateDailyAttendanceAsync(
+                            employee.EmployeeId,
+                            userId,
+                            punchTime,
+                            "OUT");
                     }
                     else
                     {
+                        // 🔹 9️⃣ Insert new attendance
                         _context.Attendances.Add(new Attendances
                         {
                             EmployeeId = employee.EmployeeId,
@@ -130,14 +131,23 @@ namespace HRManagementSystems.Service.Device
                             Status = "Present",
                             IsSynced = true
                         });
+
+                        // ✅ 10️⃣ Update DailyAttendance (InTime, OutTime, Late, WorkingHours)
+                        await _attendanceService.UpdateDailyAttendanceAsync(
+                            employee.EmployeeId,
+                            userId,
+                            punchTime,
+                            punchType);
                     }
 
                     savedCount++;
                 }
 
+                // 11️⃣ Save all Attendances
                 if (savedCount > 0)
                     await _context.SaveChangesAsync();
 
+                // 12️⃣ Disconnect
                 _device.ClearGLog(DeviceId);
                 _device.Disconnect();
 

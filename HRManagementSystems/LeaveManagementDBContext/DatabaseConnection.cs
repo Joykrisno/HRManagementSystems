@@ -21,6 +21,8 @@ namespace HRManagementSystems.LeaveManagementDBContext
         public DbSet<Device> Devices { get; set; }
         public DbSet<Shift> shifts { get; set; }
         public DbSet<EmployeeShift> EmployeeShifts { get; set; }
+        //public DbSet<DailyAttendance> dailyAttendances { get; set; }
+        public DbSet<DailyAttendance> DailyAttendance { get; set; }
 
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
