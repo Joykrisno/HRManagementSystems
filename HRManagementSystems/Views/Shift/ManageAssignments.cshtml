@@ -414,7 +414,11 @@
                             </tr>
                             <tr>
                                 <th>Return Shift</th>
-                                <td>${res.returnShiftName ?? 'N/A'}</td>
+                                <td>${res.returnShiftName ?? 'N/A'}
+                                   ${res.returnDate ? `<br/><small class="text-muted">Return Date: ${res.returnDate}</small>` : ''}
+                                </td>
+                              
+
                             </tr>
                             <tr>
                                 <th>Status</th>
@@ -446,7 +450,7 @@
                 employeeId: employeeId,
                 shiftId: shiftId
             }, function(res) {
-                if (res.success) {
+                if (res.success) { 
                     toastr.success(res.message);
                     setTimeout(() => location.reload(), 1000);
                 } else {

@@ -524,7 +524,8 @@ namespace HRManagementSystems.Controllers
                     startDate = tempShift.EffectiveFrom.ToString("yyyy-MM-dd"),
                     endDate = tempShift.EffectiveTo?.ToString("yyyy-MM-dd"),
                     totalDays = (tempShift.EffectiveTo.Value - tempShift.EffectiveFrom).Days + 1,
-                    returnShiftName = tempShift.ReturnToShift?.ShiftName
+                    returnShiftName = tempShift.ReturnToShift?.ShiftName,
+                    returnDate = tempShift.ReturnDate?.ToString("yyyy-MM-dd")
                 });
             }
             catch (Exception ex)
