@@ -505,5 +505,34 @@ namespace HRManagementSystems.Controllers
                 return Json(new { success = false, message = ex.Message });
             }
         }
+
+        [HttpGet]
+        public async Task<IActionResult> GetTemporaryShiftDetails(int employeeId)
+        {
+            try
+            {
+                var tempShift = await _shiftService.GetCurrentTemporaryShiftAsync(employeeId);
+
+                if (tempShift == null)
+                    return Json(new { success = false });
+
+                return Json(new
+                {
+                    success = true,
+                    employeeName = tempShift.Employee.FullName,
+                    shiftName = tempShift.Shift.ShiftName,
+                    startDate = tempShift.EffectiveFrom.ToString("yyyy-MM-dd"),
+                    endDate = tempShift.EffectiveTo?.ToString("yyyy-MM-dd"),
+                    totalDays = (tempShift.EffectiveTo.Value - tempShift.EffectiveFrom).Days + 1,
+                    returnShiftName = tempShift.ReturnToShift?.ShiftName
+                });
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Error loading temporary shift details");
+                return Json(new { success = false });
+            }
+        }
+
     }
 }

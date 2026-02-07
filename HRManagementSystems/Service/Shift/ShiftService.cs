@@ -618,5 +618,19 @@ namespace HRManagementSystems.Service.Shift
                 return false;
             }
         }
+
+
+        public async Task<EmployeeShift?> GetCurrentTemporaryShiftAsync(int employeeId)
+        {
+            return await _context.EmployeeShifts
+                .Include(x => x.Shift)
+                .Include(x => x.ReturnToShift)
+                .Include(x => x.Employee)
+                .FirstOrDefaultAsync(x =>
+                    x.EmployeeId == employeeId &&
+                    x.IsTemporary &&
+                    x.IsCurrent);
+        }
+
     }
 }

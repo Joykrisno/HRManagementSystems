@@ -33,5 +33,9 @@ namespace HRManagementSystems.Models
 
         [ForeignKey("ShiftId")]
         public virtual Shift Shift { get; set; }
+
+        [ForeignKey("ReturnToShiftId")]
+        public Shift? ReturnToShift { get; set; }
+
     }
 }

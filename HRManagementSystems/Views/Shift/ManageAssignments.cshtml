@@ -111,7 +111,14 @@
                                             <td>@emp.FullName</td>
                                             <td>@(emp.Department)</td>
                                             <td>@emp.Designation</td>
+
+
                                             <td>
+                                                <button class="btn btn-sm btn-info me-1"
+                                                        onclick="viewTempAssignment(@emp.EmployeeId)">
+                                                    <i class="fas fa-eye"></i>
+                                                </button>
+
                                                 <button class="btn btn-sm btn-danger"
                                                         onclick="removeAssignment(@emp.EmployeeId, @selectedShift.ShiftId)">
                                                     <i class="fas fa-user-minus"></i> Remove
@@ -201,6 +208,28 @@
                         }
                     </div>
                 }
+            </div>
+        </div>
+    </div>
+</div>
+<div class="modal fade" id="tempDetailsModal" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header bg-info text-white">
+                <h5 class="modal-title">
+                    <i class="fas fa-calendar-alt me-2"></i>Temporary Shift Details
+                </h5>
+                <button class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+
+            <div class="modal-body" id="tempDetailsBody">
+                <div class="text-center text-muted">
+                    <i class="fas fa-spinner fa-spin"></i> Loading details...
+                </div>
+            </div>
+
+            <div class="modal-footer">
+                <button class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
             </div>
         </div>
     </div>
@@ -345,6 +374,70 @@
 
 @section Scripts {
     <script>
+                function viewTempAssignment(employeeId) {
+
+            $('#tempDetailsBody').html(`
+                <div class="text-center text-muted">
+                    <i class="fas fa-spinner fa-spin"></i> Loading details...
+                </div>
+            `);
+
+            $.get('/Shift/GetTemporaryShiftDetails?employeeId=' + employeeId)
+                .done(function (res) {
+                    if (!res.success) {
+                        $('#tempDetailsBody').html(`
+                            <div class="alert alert-warning">
+                                <i class="fas fa-info-circle"></i>
+                                This employee has no temporary shift.
+                            </div>
+                        `);
+                        return;
+                    }
+
+                    let html = `
+                        <table class="table table-bordered">
+                            <tr>
+                                <th>Employee</th>
+                                <td>${res.employeeName}</td>
+                            </tr>
+                            <tr>
+                                <th>Temporary Shift</th>
+                                <td>${res.shiftName}</td>
+                            </tr>
+                            <tr>
+                                <th>Duration</th>
+                                <td>${res.startDate} to ${res.endDate}</td>
+                            </tr>
+                            <tr>
+                                <th>Total Days</th>
+                                <td>${res.totalDays}</td>
+                            </tr>
+                            <tr>
+                                <th>Return Shift</th>
+                                <td>${res.returnShiftName ?? 'N/A'}</td>
+                            </tr>
+                            <tr>
+                                <th>Status</th>
+                                <td>
+                                    <span class="badge bg-warning">Temporary</span>
+                                </td>
+                            </tr>
+                        </table>
+                    `;
+
+                    $('#tempDetailsBody').html(html);
+                })
+                .fail(function () {
+                    $('#tempDetailsBody').html(`
+                        <div class="alert alert-danger">
+                            Failed to load temporary shift details
+                        </div>
+                    `);
+                });
+
+            new bootstrap.Modal(document.getElementById('tempDetailsModal')).show();
+        }
+
         // ================= EXISTING FUNCTIONS =================
         function assignEmployee(employeeId, shiftId) {
             if (!confirm('Assign this employee to the selected shift?')) return;

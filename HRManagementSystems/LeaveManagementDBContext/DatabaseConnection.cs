@@ -58,6 +58,17 @@ namespace HRManagementSystems.LeaveManagementDBContext
                 entity.HasIndex(e => new { e.EmployeeId, e.LeaveTypeId, e.LeaveYear })
                       .IsUnique();
             });
+            // ================= EmployeeShift configuration =================
+            modelBuilder.Entity<EmployeeShift>(entity =>
+            {
+                entity.HasOne(es => es.ReturnToShift)
+                      .WithMany()
+                      .HasForeignKey(es => es.ReturnToShiftId)
+                      .OnDelete(DeleteBehavior.Restrict);
+            });
+
+  
         }
+
     }
 }
