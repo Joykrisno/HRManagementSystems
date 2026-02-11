@@ -535,5 +535,14 @@ namespace HRManagementSystems.Controllers
             }
         }
 
+
+        [HttpPost]
+        public async Task<IActionResult> RunTemporaryShiftReturn()
+        {
+            var count = await _shiftService.ProcessDueTemporaryShiftsAsync();
+            return Json(new { success = true, processed = count });
+        }
+
+
     }
 }

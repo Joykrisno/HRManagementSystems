@@ -632,5 +632,61 @@ namespace HRManagementSystems.Service.Shift
                     x.IsCurrent);
         }
 
+
+
+ 
+
+        // ================= TEMPORARY SHIFT AUTO RETURN =================
+        public async Task<int> ProcessDueTemporaryShiftsAsync()
+        {
+            try
+            {
+                var today = DateTime.Today;
+
+                var dueReturns = await _context.EmployeeShifts
+                    .Include(es => es.Employee)
+                    .Where(x => x.IsTemporary
+                                && x.IsCurrent
+                                && x.ReturnDate != null
+                                && x.ReturnDate.Value.Date <= today)
+                    .ToListAsync();
+
+                foreach (var temp in dueReturns)
+                {
+                    // End temporary shift
+                    temp.IsCurrent = false;
+
+                    // Return to original shift if specified
+                    if (temp.ReturnToShiftId.HasValue)
+                    {
+                        var returnShift = new EmployeeShift
+                        {
+                            EmployeeId = temp.EmployeeId,
+                            ShiftId = temp.ReturnToShiftId.Value,
+                            EffectiveFrom = temp.ReturnDate.Value,
+                            IsCurrent = true,
+                            IsTemporary = false,
+                            CreatedDate = DateTime.Now
+                        };
+
+                        _context.EmployeeShifts.Add(returnShift);
+
+                        // Update employee's current shift in Employees table
+                        temp.Employee.ShiftId = temp.ReturnToShiftId.Value;
+                    }
+                }
+
+                await _context.SaveChangesAsync();
+
+                return dueReturns.Count; // কতগুলো shift process হলো
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Error processing due temporary shifts");
+                return 0;
+            }
+        }
+
+
     }
 }

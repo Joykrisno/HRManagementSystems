@@ -10,6 +10,8 @@ using HRManagementSystems.Service.Shift;
 using HRManagementSystems.Service.UserManagement;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.EntityFrameworkCore;
+using Hangfire; // Hangfire namespace
+using Hangfire.SqlServer; // SQL Server storage
 
 namespace HRManagementSystems
 {
@@ -39,19 +41,33 @@ namespace HRManagementSystems
             builder.Services.AddScoped<ILeaveApply, LeaveApplyService>();
             builder.Services.AddScoped<IEmployeeService, EmployeeService>();
             builder.Services.AddScoped<IAccountService, AccountService>();
-            // Add this to your Program.cs
             builder.Services.AddScoped<IDashboardService, DashboardService>();
             builder.Services.AddScoped<IAttendanceService, AttendanceService>();
-           
-           // builder.Services.AddScoped<ZktecoSyncService>();
             builder.Services.AddScoped<IDeviceService, ZktecoSyncService>();
-            // Program.cs
-            builder.Services.AddScoped<IShiftService, ShiftService>();
+            builder.Services.AddScoped<IShiftService, ShiftService>(); // ShiftService DI
             builder.Services.AddScoped<IUserService, UserService>();
             builder.Services.AddScoped<IReport, ReportService>();
-
-            // Attendance service
             builder.Services.AddScoped<AttendanceService>();
+
+            // ===== Hangfire Configuration for Auto Temporary Shift Return =====
+            builder.Services.AddHangfire(config =>
+            {
+                config.SetDataCompatibilityLevel(CompatibilityLevel.Version_170)
+                      .UseSimpleAssemblyNameTypeSerializer()
+                      .UseRecommendedSerializerSettings()
+                      .UseSqlServerStorage(builder.Configuration.GetConnectionString("DefaultConnection"), new SqlServerStorageOptions
+                      {
+                          CommandBatchMaxTimeout = TimeSpan.FromMinutes(5),
+                          SlidingInvisibilityTimeout = TimeSpan.FromMinutes(5),
+                          QueuePollInterval = TimeSpan.Zero,
+                          UseRecommendedIsolationLevel = true,
+                          UsePageLocksOnDequeue = true,
+                          DisableGlobalLocks = true
+                      });
+            });
+
+            builder.Services.AddHangfireServer(); // Hangfire background server
+
             var app = builder.Build();
 
             // ===== Configure HTTP request pipeline =====
@@ -67,13 +83,24 @@ namespace HRManagementSystems
             app.UseRouting();
 
             // ===== Add Session Middleware =====
-            app.UseSession(); // ?? MUST before UseAuthorization
+            app.UseSession(); // MUST before UseAuthorization
 
             app.UseAuthorization();
 
+            // ===== Hangfire Dashboard (Optional) =====
+            app.UseHangfireDashboard("/hangfire"); // Access via /hangfire in browser
+
+            // ===== Map Controller Routes =====
             app.MapControllerRoute(
                 name: "default",
                 pattern: "{controller=Account}/{action=Index}/{id?}");
+
+            // ===== Auto Temporary Shift Return Job Setup =====
+            RecurringJob.AddOrUpdate<IShiftService>(
+                "ProcessTemporaryShifts",
+                x => x.ProcessDueTemporaryShiftsAsync(),
+                Cron.Daily(0, 1) // Every day 1:00 AM
+            );
 
             app.Run();
         }

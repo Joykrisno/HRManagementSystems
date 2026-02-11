@@ -51,5 +51,6 @@ namespace HRManagementSystems.Service.Shift
         Task<bool> EndTemporaryShiftAsync(int employeeId, DateTime endDate);
 
         Task<EmployeeShift?> GetCurrentTemporaryShiftAsync(int employeeId);
+        Task<int> ProcessDueTemporaryShiftsAsync();
     }
 }
