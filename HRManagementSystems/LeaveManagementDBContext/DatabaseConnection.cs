@@ -21,6 +21,8 @@ namespace HRManagementSystems.LeaveManagementDBContext
         public DbSet<Device> Devices { get; set; }
         public DbSet<Shift> shifts { get; set; }
         public DbSet<EmployeeShift> EmployeeShifts { get; set; }
+        //public DbSet<DailyAttendance> dailyAttendances { get; set; }
+        public DbSet<DailyAttendance> DailyAttendance { get; set; }
 
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
@@ -56,6 +58,17 @@ namespace HRManagementSystems.LeaveManagementDBContext
                 entity.HasIndex(e => new { e.EmployeeId, e.LeaveTypeId, e.LeaveYear })
                       .IsUnique();
             });
+            // ================= EmployeeShift configuration =================
+            modelBuilder.Entity<EmployeeShift>(entity =>
+            {
+                entity.HasOne(es => es.ReturnToShift)
+                      .WithMany()
+                      .HasForeignKey(es => es.ReturnToShiftId)
+                      .OnDelete(DeleteBehavior.Restrict);
+            });
+
+  
         }
+
     }
 }

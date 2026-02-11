@@ -659,5 +659,93 @@ namespace HRManagementSystems.Service.Attendance
                 return new AttendanceSummary();
             }
         }
+
+        public async Task<string> GetAutoPunchTypeAndRowAsync(int employeeId, DateTime punchTime)
+        {
+            var today = punchTime.Date;
+
+            // আজকের সব attendance
+            var todayRecords = await _context.Attendances
+                .Where(a => a.EmployeeId == employeeId && a.PunchTime.Date == today)
+                .OrderByDescending(a => a.PunchTime)
+                .ToListAsync();
+
+            if (!todayRecords.Any())
+                return "IN"; // first punch today
+
+            var lastPunch = todayRecords.First();
+
+            // 10-minute rule
+            if ((punchTime - lastPunch.PunchTime).TotalMinutes < 10)
+                return null;
+
+            // OUT punch এর duplicate হলে update করতে হবে
+            if (lastPunch.PunchType == "OUT")
+                return "UPDATE_OUT";
+
+            // Toggle IN/OUT
+            return lastPunch.PunchType == "IN" ? "OUT" : "IN";
+        }
+
+
+        public async Task UpdateDailyAttendanceAsync(
+          int employeeId,
+          string employeeCode,
+          DateTime punchTime,
+          string punchType)
+        {
+            var date = punchTime.Date;
+
+            var daily = await _context.DailyAttendance.FirstOrDefaultAsync(d =>d.EmployeeId == employeeId && d.AttendanceDate == date);
+            if (daily == null)
+            {
+                if (punchType != "IN")
+                    return;
+
+                daily = new DailyAttendance
+                {
+                    EmployeeId = employeeId,
+                    EmployeeCode = employeeCode,
+                    AttendanceDate = date,
+                    InTime = punchTime,
+                    OutTime = punchTime,
+                    WorkingHours = 0,
+                    LateMinutes = 0,
+                    EarlyMinutes = 0,
+                    OvertimeMinutes = 0,
+                    Status = "Present",
+                    Remarks = "Auto generated (first IN)",
+                    IsHoliday = false,
+                    IsWeeklyOff = false,
+                    CreatedDate = DateTime.Now
+                };
+
+                _context.DailyAttendance.Add(daily);
+                await _context.SaveChangesAsync();
+                return;
+            }
+
+            // 🔹 OUT → update
+            if (punchType == "OUT")
+            {
+                daily.OutTime = punchTime;
+
+                if (daily.InTime.HasValue)
+                {
+                    var hours =
+                        (punchTime - daily.InTime.Value).TotalHours;
+
+                    daily.WorkingHours =
+                        Math.Round((decimal)hours, 2);
+                }
+
+                daily.UpdatedDate = DateTime.Now;
+                daily.Remarks = "Auto updated (OUT punch)";
+
+                _context.DailyAttendance.Update(daily);
+                await _context.SaveChangesAsync();
+            }
+        }
+
     }
 }

@@ -70,6 +70,9 @@ namespace HRManagementSystems.Models
         public decimal? Salary { get; set; }
 
         // Navigation properties
+
+        public virtual Shift? Shift { get; set; }
+        public virtual ICollection<EmployeeShift> EmployeeShifts { get; set; }
         public virtual ICollection<Attendances> Attendances { get; set; }
         public virtual ICollection<LeaveApply> LeaveApplications { get; set; }
         public virtual ICollection<LeaveBalance> LeaveBalances { get; set; }

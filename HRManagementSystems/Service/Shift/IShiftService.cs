@@ -46,5 +46,11 @@ namespace HRManagementSystems.Service.Shift
         Task<bool> AssignEmployeeToShiftAsync(int employeeId, int shiftId);
         Task<bool> RemoveEmployeeFromShiftAsync(int employeeShiftId);
         Task<Dictionary<string, int>> GetShiftWiseEmployeeCountAsync();
+
+        Task<bool> AssignTemporaryShiftAsync(int employeeId, int shiftId, DateTime startDate, DateTime endDate, int? returnToShiftId);
+        Task<bool> EndTemporaryShiftAsync(int employeeId, DateTime endDate);
+
+        Task<EmployeeShift?> GetCurrentTemporaryShiftAsync(int employeeId);
+        Task<int> ProcessDueTemporaryShiftsAsync();
     }
 }

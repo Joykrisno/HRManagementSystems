@@ -427,5 +427,122 @@ namespace HRManagementSystems.Controllers
                 return View(new List<Models.ShiftSummary>());
             }
         }
+
+
+        // NEW: Assign Temporary Shift
+        [HttpPost]
+        public async Task<IActionResult> AssignTemporaryShift([FromBody] TemporaryShiftAssignDto model)
+        {
+            try
+            {
+                var result = await _shiftService.AssignTemporaryShiftAsync(
+                    model.EmployeeId,
+                    model.ShiftId,
+                    model.StartDate,
+                    model.EndDate,
+                    model.ReturnToShiftId);
+
+                return Json(new
+                {
+                    success = result,
+                    message = result
+                        ? "Temporary shift assigned successfully"
+                        : "Failed to assign"
+                });
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Error assigning temporary shift");
+                return Json(new { success = false, message = ex.Message });
+            }
+        }
+
+
+        // NEW: End Temporary Shift
+        [HttpPost]
+        public async Task<IActionResult> EndTemporaryShift(int employeeId, DateTime endDate)
+        {
+            try
+            {
+                var result = await _shiftService.EndTemporaryShiftAsync(employeeId, endDate);
+                return Json(new
+                {
+                    success = result,
+                    message = result ? "Temporary shift ended successfully" : "Failed to end shift"
+                });
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, $"Error ending temporary shift for employee {employeeId}");
+                return Json(new { success = false, message = ex.Message });
+            }
+        }
+
+        // NEW: Get Current Shift Info
+        [HttpGet]
+        public async Task<IActionResult> GetCurrentShiftInfo(int employeeId)
+        {
+            try
+            {
+                var currentShift = await _shiftService.GetCurrentEmployeeShiftAsync(employeeId);
+                if (currentShift == null)
+                    return Json(new { success = false, message = "No current shift" });
+
+                return Json(new
+                {
+                    success = true,
+                    shiftId = currentShift.ShiftId,
+                    shiftName = currentShift.Shift?.ShiftName,
+                    isTemporary = currentShift.IsTemporary,
+                    effectiveFrom = currentShift.EffectiveFrom.ToString("yyyy-MM-dd"),
+                    effectiveTo = currentShift.EffectiveTo?.ToString("yyyy-MM-dd"),
+                    returnToShiftId = currentShift.ReturnToShiftId
+                });
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, $"Error getting current shift info for employee {employeeId}");
+                return Json(new { success = false, message = ex.Message });
+            }
+        }
+
+        [HttpGet]
+        public async Task<IActionResult> GetTemporaryShiftDetails(int employeeId)
+        {
+            try
+            {
+                var tempShift = await _shiftService.GetCurrentTemporaryShiftAsync(employeeId);
+
+                if (tempShift == null)
+                    return Json(new { success = false });
+
+                return Json(new
+                {
+                    success = true,
+                    employeeName = tempShift.Employee.FullName,
+                    shiftName = tempShift.Shift.ShiftName,
+                    startDate = tempShift.EffectiveFrom.ToString("yyyy-MM-dd"),
+                    endDate = tempShift.EffectiveTo?.ToString("yyyy-MM-dd"),
+                    totalDays = (tempShift.EffectiveTo.Value - tempShift.EffectiveFrom).Days + 1,
+                    returnShiftName = tempShift.ReturnToShift?.ShiftName,
+                    returnDate = tempShift.ReturnDate?.ToString("yyyy-MM-dd")
+                });
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Error loading temporary shift details");
+                return Json(new { success = false });
+            }
+        }
+
+
+        [HttpPost]
+        public async Task<IActionResult> RunTemporaryShiftReturn()
+        {
+            var count = await _shiftService.ProcessDueTemporaryShiftsAsync();
+            return Json(new { success = true, processed = count });
+        }
+
+
     }
 }
