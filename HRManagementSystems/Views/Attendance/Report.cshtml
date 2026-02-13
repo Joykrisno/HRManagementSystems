@@ -15,24 +15,19 @@
             </div>
             <div class="col-md-6 text-end">
                 <!-- PDF Download Button -->
-                <a href="@Url.Action("GenerateReport", new { 
-                    employeeCode = employeeCode, 
-                    fromDate = fromDate, 
-                    toDate = toDate, 
-                    format = "pdf" })" 
-                   class="btn btn-danger btn-sm">
-                    <i class="fas fa-file-pdf"></i> Download PDF
-                </a>
-                
-                <!-- Print Button -->
-                <a href="@Url.Action("PrintReport", new { 
-                    employeeCode = employeeCode, 
-                    fromDate = fromDate, 
-                    toDate = toDate })" 
-                   class="btn btn-secondary btn-sm" target="_blank">
-                    <i class="fas fa-print"></i> Print
-                </a>
-                
+               <a class="btn btn-outline-dark btn-sm"
+   href="@Url.Action("GenerateReport", "Attendance", new {
+        employeeCode = employeeCode,
+        fromDate = fromDate,
+        toDate = toDate,
+        format = "pdf",
+        companyName = "ABC Software Ltd.",
+        companyPhone = "Phone: 01711-XXXXXX"
+   })">
+    <i class="fas fa-file-pdf me-1"></i>
+    Download PDF
+</a>
+                             
                 <!-- Export Excel Button (Optional) -->
                 <button class="btn btn-success btn-sm" onclick="exportToExcel()">
                     <i class="fas fa-file-excel"></i> Export Excel
@@ -163,7 +158,6 @@
 @section Scripts {
     <script>
         function exportToExcel() {
-            // TableToExcel library ব্যবহার করুন অথবা server-side Excel generation যোগ করুন
             alert("Excel export feature will be implemented soon");
         }
         

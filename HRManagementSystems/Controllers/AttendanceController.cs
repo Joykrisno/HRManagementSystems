@@ -1,6 +1,8 @@
 ﻿using HRManagementSystems.Models;
 using HRManagementSystems.Service.Attendance;
 using Microsoft.AspNetCore.Mvc;
+using PdfSharpCore.Drawing;
+using PdfSharpCore.Pdf;
 using System.Security.Claims;
 using System.Threading.Tasks;
 
@@ -372,5 +374,150 @@ namespace HRManagementSystems.Controllers
                 });
             }
         }
+
+
+
+        [HttpGet]
+        public async Task<IActionResult> GenerateReport(
+            string? employeeCode,
+            DateTime? fromDate,
+            DateTime? toDate,
+            string format,
+            string? companyName = "Your Company Name",
+            string? companyPhone = "Phone: 01XXXXXXXXX")
+        {
+            if (format != "pdf")
+                return BadRequest();
+
+            var reportData = await _attendanceService
+                .GetAttendanceReportAsync(employeeCode, fromDate, toDate);
+
+            if (reportData == null || !reportData.Any())
+                return BadRequest("No data found");
+
+            using var document = new PdfDocument();
+            var page = document.AddPage();
+            var gfx = XGraphics.FromPdfPage(page);
+
+            var titleFont = new XFont("Arial", 14, XFontStyle.Bold);
+            var headerFont = new XFont("Arial", 9, XFontStyle.Bold);
+            var textFont = new XFont("Arial", 9, XFontStyle.Regular);
+
+            double marginX = 30;
+            double y = 30;
+
+            void DrawHeader()
+            {
+                // Company Name
+                gfx.DrawString(
+                    companyName ?? "",
+                    titleFont,
+                    XBrushes.Black,
+                    new XRect(0, y, page.Width, 20),
+                    XStringFormats.TopCenter);
+
+                y += 20;
+
+                // Phone
+                gfx.DrawString(
+                    companyPhone ?? "",
+                    textFont,
+                    XBrushes.Black,
+                    new XRect(0, y, page.Width, 15),
+                    XStringFormats.TopCenter);
+
+                y += 25;
+
+                // Report Title
+                gfx.DrawString(
+                    "Attendance Report",
+                    headerFont,
+                    XBrushes.Black,
+                    new XRect(0, y, page.Width, 20),
+                    XStringFormats.TopCenter);
+
+                y += 30;
+
+                // Table Header
+                string[] headers =
+                {
+            "Date","Emp Code","Name","In","Out","Hours","Status","Late","Early"
+        };
+
+                double[] widths = { 70, 60, 100, 45, 45, 45, 55, 40, 40 };
+                double x = marginX;
+
+                for (int i = 0; i < headers.Length; i++)
+                {
+                    gfx.DrawString(
+                        headers[i],
+                        headerFont,
+                        XBrushes.Black,
+                        new XRect(x, y, widths[i], 20),
+                        XStringFormats.TopLeft);
+
+                    x += widths[i];
+                }
+
+                y += 22;
+            }
+
+            // First page header
+            DrawHeader();
+
+            // ===== Table Rows =====
+            foreach (var item in reportData)
+            {
+                double x = marginX;
+
+                string[] row =
+                {
+            item.Date.ToString("dd-MMM-yyyy"),
+            item.EmployeeCode ?? "",
+            item.EmployeeName ?? "",
+            item.InTime?.ToString("hh:mm tt") ?? "-",
+            item.OutTime?.ToString("hh:mm tt") ?? "-",
+            (item.WorkingMinutes / 60.0).ToString("0.00"),
+            item.Status ?? "",
+            item.LateBy ?? "",
+            item.EarlyBy ?? ""
+        };
+
+                double[] widths = { 70, 60, 100, 45, 45, 45, 55, 40, 40 };
+
+                for (int i = 0; i < row.Length; i++)
+                {
+                    gfx.DrawString(
+                        row[i],
+                        textFont,
+                        XBrushes.Black,
+                        new XRect(x, y, widths[i], 20),
+                        XStringFormats.TopLeft);
+
+                    x += widths[i];
+                }
+
+                y += 20;
+
+                // Page break
+                if (y > page.Height - 50)
+                {
+                    page = document.AddPage();
+                    gfx = XGraphics.FromPdfPage(page);
+                    y = 30;
+                    DrawHeader();
+                }
+            }
+
+            using var stream = new MemoryStream();
+            document.Save(stream, false);
+
+            return File(
+                stream.ToArray(),
+                "application/pdf",
+                $"Attendance_Report_{DateTime.Now:yyyyMMddHHmmss}.pdf");
+        }
+
+
     }
 }
