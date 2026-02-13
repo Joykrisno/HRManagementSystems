@@ -1,6 +1,7 @@
 ﻿using HRManagementSystems.Models;
 using HRManagementSystems.Service.Attendance;
 using Microsoft.AspNetCore.Mvc;
+using PdfSharpCore;
 using PdfSharpCore.Drawing;
 using PdfSharpCore.Pdf;
 using System.Security.Claims;
@@ -376,15 +377,12 @@ namespace HRManagementSystems.Controllers
         }
 
 
-
         [HttpGet]
         public async Task<IActionResult> GenerateReport(
-            string? employeeCode,
-            DateTime? fromDate,
-            DateTime? toDate,
-            string format,
-            string? companyName = "Your Company Name",
-            string? companyPhone = "Phone: 01XXXXXXXXX")
+    string? employeeCode,
+    DateTime? fromDate,
+    DateTime? toDate,
+    string format)
         {
             if (format != "pdf")
                 return BadRequest();
@@ -396,118 +394,303 @@ namespace HRManagementSystems.Controllers
                 return BadRequest("No data found");
 
             using var document = new PdfDocument();
+
+            // Company Information
+            string companyName = "HR MANAGEMENT SYSTEMS LTD.";
+            string companyAddress = "123 Corporate Avenue, Business District";
+            string companyPhone = "+880 1234-567890";
+            string companyEmail = "info@hrms.com";
+            string companyWeb = "www.hrms.com";
+
             var page = document.AddPage();
+            page.Size = PageSize.A4;
+            page.Orientation = PageOrientation.Landscape;
+
             var gfx = XGraphics.FromPdfPage(page);
 
-            var titleFont = new XFont("Arial", 14, XFontStyle.Bold);
+            // Font Definitions - Professional Fonts
+            var titleFont = new XFont("Arial", 16, XFontStyle.Bold);
+            var subTitleFont = new XFont("Arial", 12, XFontStyle.Bold);
             var headerFont = new XFont("Arial", 9, XFontStyle.Bold);
-            var textFont = new XFont("Arial", 9, XFontStyle.Regular);
+            var boldFont = new XFont("Arial", 8, XFontStyle.Bold);  // ← FIXED: Added boldFont
+            var normalFont = new XFont("Arial", 8, XFontStyle.Regular);
+            var smallFont = new XFont("Arial", 7, XFontStyle.Regular);
 
-            double marginX = 30;
-            double y = 30;
+            // Pens and Brushes - Clean Black & White
+            var blackPen = new XPen(XColors.Black, 0.5);
+            var lightGrayBrush = new XSolidBrush(XColor.FromArgb(245, 245, 245));
+            var darkGrayBrush = new XSolidBrush(XColor.FromArgb(230, 230, 230));
 
-            void DrawHeader()
+            double margin = 25;
+            double y = margin;
+            double pageWidth = page.Width - (margin * 2);
+
+            // ===== COMPANY HEADER (NO LOGO) =====
+            gfx.DrawString(companyName, titleFont, XBrushes.Black,
+                new XRect(margin, y, pageWidth, 25), XStringFormats.TopLeft);
+            y += 20;
+
+            gfx.DrawString(companyAddress, normalFont, XBrushes.Black,
+                new XRect(margin, y, pageWidth, 15), XStringFormats.TopLeft);
+            y += 15;
+
+            gfx.DrawString($"Phone: {companyPhone}  |  Email: {companyEmail}  |  Web: {companyWeb}",
+                smallFont, XBrushes.Black,
+                new XRect(margin, y, pageWidth, 15), XStringFormats.TopLeft);
+            y += 20;
+
+            // Horizontal Line
+            gfx.DrawLine(blackPen, margin, y, page.Width - margin, y);
+            y += 15;
+
+            // ===== REPORT TITLE =====
+            gfx.DrawString("ATTENDANCE REPORT", subTitleFont, XBrushes.Black,
+                new XRect(margin, y, pageWidth, 20), XStringFormats.Center);
+            y += 25;
+
+            // ===== FILTER INFORMATION =====
+            gfx.DrawRectangle(lightGrayBrush, margin, y, pageWidth, 45);
+            gfx.DrawRectangle(blackPen, margin, y, pageWidth, 45);
+
+            string fromDateText = fromDate?.ToString("dd-MMM-yyyy") ?? "All Records";
+            string toDateText = toDate?.ToString("dd-MMM-yyyy") ?? "All Records";
+            string empCodeText = string.IsNullOrEmpty(employeeCode) ? "All Employees" : employeeCode;
+            string reportDateText = DateTime.Now.ToString("dd-MMM-yyyy");
+            string reportTimeText = DateTime.Now.ToString("hh:mm tt");
+
+            // Left Column - Date Filters
+            gfx.DrawString("FROM DATE:", headerFont, XBrushes.Black,
+                new XRect(margin + 8, y + 6, 70, 14), XStringFormats.TopLeft);
+            gfx.DrawString(fromDateText, normalFont, XBrushes.Black,
+                new XRect(margin + 85, y + 6, 120, 14), XStringFormats.TopLeft);
+
+            gfx.DrawString("TO DATE:", headerFont, XBrushes.Black,
+                new XRect(margin + 8, y + 24, 70, 14), XStringFormats.TopLeft);
+            gfx.DrawString(toDateText, normalFont, XBrushes.Black,
+                new XRect(margin + 85, y + 24, 120, 14), XStringFormats.TopLeft);
+
+            // Middle Column - Employee Filter
+            gfx.DrawString("EMPLOYEE:", headerFont, XBrushes.Black,
+                new XRect(margin + 220, y + 6, 70, 14), XStringFormats.TopLeft);
+            gfx.DrawString(empCodeText, normalFont, XBrushes.Black,
+                new XRect(margin + 295, y + 6, 150, 14), XStringFormats.TopLeft);
+
+            // Right Column - Generation Info
+            gfx.DrawString("GENERATED:", headerFont, XBrushes.Black,
+                new XRect(margin + 470, y + 6, 80, 14), XStringFormats.TopLeft);
+            gfx.DrawString(reportDateText, normalFont, XBrushes.Black,
+                new XRect(margin + 555, y + 6, 100, 14), XStringFormats.TopLeft);
+
+            gfx.DrawString("TIME:", headerFont, XBrushes.Black,
+                new XRect(margin + 470, y + 24, 80, 14), XStringFormats.TopLeft);
+            gfx.DrawString(reportTimeText, normalFont, XBrushes.Black,
+                new XRect(margin + 555, y + 24, 100, 14), XStringFormats.TopLeft);
+
+            y += 60;
+
+            // ===== TABLE HEADER =====
+            string[] headers = {
+        "DATE", "EMP CODE", "EMPLOYEE NAME", "IN TIME", "OUT TIME",
+        "WORK HRS", "STATUS", "LATE BY", "EARLY BY"
+    };
+
+            double[] widths = { 70, 65, 100, 60, 60, 50, 60, 50, 50 };
+            double x = margin;
+
+            // Header Background
+            gfx.DrawRectangle(darkGrayBrush, margin, y, pageWidth, 20);
+            gfx.DrawRectangle(blackPen, margin, y, pageWidth, 20);
+
+            // Header Text
+            for (int i = 0; i < headers.Length; i++)
             {
-                // Company Name
-                gfx.DrawString(
-                    companyName ?? "",
-                    titleFont,
-                    XBrushes.Black,
-                    new XRect(0, y, page.Width, 20),
-                    XStringFormats.TopCenter);
-
-                y += 20;
-
-                // Phone
-                gfx.DrawString(
-                    companyPhone ?? "",
-                    textFont,
-                    XBrushes.Black,
-                    new XRect(0, y, page.Width, 15),
-                    XStringFormats.TopCenter);
-
-                y += 25;
-
-                // Report Title
-                gfx.DrawString(
-                    "Attendance Report",
-                    headerFont,
-                    XBrushes.Black,
-                    new XRect(0, y, page.Width, 20),
-                    XStringFormats.TopCenter);
-
-                y += 30;
-
-                // Table Header
-                string[] headers =
-                {
-            "Date","Emp Code","Name","In","Out","Hours","Status","Late","Early"
-        };
-
-                double[] widths = { 70, 60, 100, 45, 45, 45, 55, 40, 40 };
-                double x = marginX;
-
-                for (int i = 0; i < headers.Length; i++)
-                {
-                    gfx.DrawString(
-                        headers[i],
-                        headerFont,
-                        XBrushes.Black,
-                        new XRect(x, y, widths[i], 20),
-                        XStringFormats.TopLeft);
-
-                    x += widths[i];
-                }
-
-                y += 22;
+                gfx.DrawRectangle(blackPen, x, y, widths[i], 20);
+                gfx.DrawString(headers[i], headerFont, XBrushes.Black,
+                    new XRect(x + 2, y + 3, widths[i] - 4, 14),
+                    i == 2 ? XStringFormats.TopLeft : XStringFormats.Center);
+                x += widths[i];
             }
 
-            // First page header
-            DrawHeader();
+            y += 20;
 
-            // ===== Table Rows =====
+            // ===== TABLE ROWS =====
+            int rowCount = 0;
             foreach (var item in reportData)
             {
-                double x = marginX;
-
-                string[] row =
+                if (rowCount % 2 == 0)
                 {
-            item.Date.ToString("dd-MMM-yyyy"),
-            item.EmployeeCode ?? "",
-            item.EmployeeName ?? "",
-            item.InTime?.ToString("hh:mm tt") ?? "-",
-            item.OutTime?.ToString("hh:mm tt") ?? "-",
-            (item.WorkingMinutes / 60.0).ToString("0.00"),
-            item.Status ?? "",
-            item.LateBy ?? "",
-            item.EarlyBy ?? ""
-        };
-
-                double[] widths = { 70, 60, 100, 45, 45, 45, 55, 40, 40 };
-
-                for (int i = 0; i < row.Length; i++)
-                {
-                    gfx.DrawString(
-                        row[i],
-                        textFont,
-                        XBrushes.Black,
-                        new XRect(x, y, widths[i], 20),
-                        XStringFormats.TopLeft);
-
-                    x += widths[i];
+                    gfx.DrawRectangle(lightGrayBrush, margin, y, pageWidth, 18);
                 }
 
-                y += 20;
+                x = margin;
 
-                // Page break
-                if (y > page.Height - 50)
+                // DATE
+                gfx.DrawRectangle(blackPen, x, y, widths[0], 18);
+                gfx.DrawString(item.Date.ToString("dd-MMM-yy"), normalFont, XBrushes.Black,
+                    new XRect(x + 2, y + 3, widths[0] - 4, 12), XStringFormats.Center);
+                x += widths[0];
+
+                // EMPLOYEE CODE
+                gfx.DrawRectangle(blackPen, x, y, widths[1], 18);
+                gfx.DrawString(item.EmployeeCode ?? "-", normalFont, XBrushes.Black,
+                    new XRect(x + 2, y + 3, widths[1] - 4, 12), XStringFormats.Center);
+                x += widths[1];
+
+                // EMPLOYEE NAME
+                gfx.DrawRectangle(blackPen, x, y, widths[2], 18);
+                string empName = item.EmployeeName ?? "-";
+                if (empName.Length > 22) empName = empName.Substring(0, 19) + "...";
+                gfx.DrawString(empName, normalFont, XBrushes.Black,
+                    new XRect(x + 4, y + 3, widths[2] - 8, 12), XStringFormats.TopLeft);
+                x += widths[2];
+
+                // IN TIME
+                gfx.DrawRectangle(blackPen, x, y, widths[3], 18);
+                string inTime = item.InTime?.ToString("hh:mm tt") ?? "-";
+                if (inTime.Length > 5) inTime = inTime.ToUpper().Replace(" ", "");
+                gfx.DrawString(inTime, normalFont, XBrushes.Black,
+                    new XRect(x + 2, y + 3, widths[3] - 4, 12), XStringFormats.Center);
+                x += widths[3];
+
+                // OUT TIME
+                gfx.DrawRectangle(blackPen, x, y, widths[4], 18);
+                string outTime = item.OutTime?.ToString("hh:mm tt") ?? "-";
+                if (outTime.Length > 5) outTime = outTime.ToUpper().Replace(" ", "");
+                gfx.DrawString(outTime, normalFont, XBrushes.Black,
+                    new XRect(x + 2, y + 3, widths[4] - 4, 12), XStringFormats.Center);
+                x += widths[4];
+
+                // WORK HOURS
+                gfx.DrawRectangle(blackPen, x, y, widths[5], 18);
+                double workHours = item.WorkingMinutes / 60.0;
+                gfx.DrawString(workHours.ToString("0.00"), normalFont, XBrushes.Black,
+                    new XRect(x + 2, y + 3, widths[5] - 4, 12), XStringFormats.Center);
+                x += widths[5];
+
+                // STATUS
+                gfx.DrawRectangle(blackPen, x, y, widths[6], 18);
+                gfx.DrawString(item.Status ?? "-", normalFont, XBrushes.Black,
+                    new XRect(x + 2, y + 3, widths[6] - 4, 12), XStringFormats.Center);
+                x += widths[6];
+
+                // LATE BY
+                gfx.DrawRectangle(blackPen, x, y, widths[7], 18);
+                string lateBy = FormatMinutes(item.LateBy);
+                gfx.DrawString(lateBy, normalFont, XBrushes.Black,
+                    new XRect(x + 2, y + 3, widths[7] - 4, 12), XStringFormats.Center);
+                x += widths[7];
+
+                // EARLY BY
+                gfx.DrawRectangle(blackPen, x, y, widths[8], 18);
+                string earlyBy = FormatMinutes(item.EarlyBy);
+                gfx.DrawString(earlyBy, normalFont, XBrushes.Black,
+                    new XRect(x + 2, y + 3, widths[8] - 4, 12), XStringFormats.Center);
+
+                y += 18;
+                rowCount++;
+
+                // ===== PAGE BREAK =====
+                if (y > page.Height - 80)
                 {
                     page = document.AddPage();
+                    page.Size = PageSize.A4;
+                    page.Orientation = PageOrientation.Landscape;
                     gfx = XGraphics.FromPdfPage(page);
-                    y = 30;
-                    DrawHeader();
+                    y = margin;
+
+                    // Redraw table header
+                    gfx.DrawRectangle(darkGrayBrush, margin, y, pageWidth, 20);
+                    gfx.DrawRectangle(blackPen, margin, y, pageWidth, 20);
+
+                    x = margin;
+                    for (int i = 0; i < headers.Length; i++)
+                    {
+                        gfx.DrawRectangle(blackPen, x, y, widths[i], 20);
+                        gfx.DrawString(headers[i], headerFont, XBrushes.Black,
+                            new XRect(x + 2, y + 3, widths[i] - 4, 14),
+                            i == 2 ? XStringFormats.TopLeft : XStringFormats.Center);
+                        x += widths[i];
+                    }
+                    y += 20;
                 }
             }
+
+            // ===== SUMMARY STATISTICS =====
+            //y += 20;
+
+            //gfx.DrawRectangle(lightGrayBrush, margin, y, pageWidth, 70);
+            //gfx.DrawRectangle(blackPen, margin, y, pageWidth, 70);
+
+            //gfx.DrawString("SUMMARY STATISTICS", headerFont, XBrushes.Black,
+            //    new XRect(margin + 10, y + 6, pageWidth - 20, 14), XStringFormats.TopLeft);
+
+            //// Calculate statistics
+            //int totalRecords = reportData.Count();
+            //int totalEmployees = reportData.Select(m => m.EmployeeCode).Distinct().Count();
+            //int presentDays = reportData.Count(m => m.Status == "Present");
+            //int absentDays = reportData.Count(m => m.Status == "Absent");
+            //int halfDays = reportData.Count(m => m.Status == "Half Day");
+            //int lateDays = reportData.Count(m => !string.IsNullOrEmpty(m.LateBy) && m.LateBy != "0" && m.LateBy != "-");
+
+            //double avgWorkHours = 0;
+            //var workingRecords = reportData.Where(m => m.WorkingMinutes > 0);
+            //if (workingRecords.Any())
+            //{
+            //    avgWorkHours = workingRecords.Average(m => m.WorkingMinutes / 60.0);
+            //}
+
+            //// First Row
+            //gfx.DrawString("Total Records:", normalFont, XBrushes.Black,
+            //    new XRect(margin + 15, y + 25, 80, 12), XStringFormats.TopLeft);
+            //gfx.DrawString(totalRecords.ToString(), boldFont, XBrushes.Black,  // ← FIXED: boldFont works now
+            //    new XRect(margin + 100, y + 25, 50, 12), XStringFormats.TopLeft);
+
+            //gfx.DrawString("Total Employees:", normalFont, XBrushes.Black,
+            //    new XRect(margin + 180, y + 25, 90, 12), XStringFormats.TopLeft);
+            //gfx.DrawString(totalEmployees.ToString(), boldFont, XBrushes.Black,  // ← FIXED
+            //    new XRect(margin + 275, y + 25, 50, 12), XStringFormats.TopLeft);
+
+            //gfx.DrawString("Present Days:", normalFont, XBrushes.Black,
+            //    new XRect(margin + 360, y + 25, 80, 12), XStringFormats.TopLeft);
+            //gfx.DrawString(presentDays.ToString(), boldFont, XBrushes.Black,  // ← FIXED
+            //    new XRect(margin + 445, y + 25, 50, 12), XStringFormats.TopLeft);
+
+            //// Second Row
+            //gfx.DrawString("Absent Days:", normalFont, XBrushes.Black,
+            //    new XRect(margin + 15, y + 40, 80, 12), XStringFormats.TopLeft);
+            //gfx.DrawString(absentDays.ToString(), boldFont, XBrushes.Black,  // ← FIXED
+            //    new XRect(margin + 100, y + 40, 50, 12), XStringFormats.TopLeft);
+
+            //gfx.DrawString("Half Days:", normalFont, XBrushes.Black,
+            //    new XRect(margin + 180, y + 40, 70, 12), XStringFormats.TopLeft);
+            //gfx.DrawString(halfDays.ToString(), boldFont, XBrushes.Black,  // ← FIXED
+            //    new XRect(margin + 255, y + 40, 50, 12), XStringFormats.TopLeft);
+
+            //gfx.DrawString("Late Days:", normalFont, XBrushes.Black,
+            //    new XRect(margin + 360, y + 40, 70, 12), XStringFormats.TopLeft);
+            //gfx.DrawString(lateDays.ToString(), boldFont, XBrushes.Black,  // ← FIXED
+            //    new XRect(margin + 435, y + 40, 50, 12), XStringFormats.TopLeft);
+
+            //// Third Row
+            //gfx.DrawString("Avg Work Hours:", normalFont, XBrushes.Black,
+            //    new XRect(margin + 15, y + 55, 95, 12), XStringFormats.TopLeft);
+            //gfx.DrawString($"{avgWorkHours:0.00} hrs", boldFont, XBrushes.Black,  // ← FIXED
+            //    new XRect(margin + 115, y + 55, 80, 12), XStringFormats.TopLeft);
+
+            //y += 85;
+
+            // ===== FOOTER =====
+            gfx.DrawLine(blackPen, margin, page.Height - 25, page.Width - margin, page.Height - 25);
+
+            gfx.DrawString($"Page {document.Pages.Count}", smallFont, XBrushes.Black,
+                new XRect(margin, page.Height - 18, 100, 12), XStringFormats.TopLeft);
+
+            string userName = HttpContext.Session.GetString("UserName") ?? "Admin";
+            gfx.DrawString($"Generated by: {userName} on {DateTime.Now:dd-MMM-yyyy}", smallFont, XBrushes.Black,
+                new XRect(margin + (pageWidth / 3), page.Height - 18, 200, 12), XStringFormats.Center);
+
+            gfx.DrawString("Confidential - Internal Use Only", smallFont, XBrushes.Black,
+                new XRect(page.Width - margin - 180, page.Height - 18, 180, 12), XStringFormats.TopRight);
 
             using var stream = new MemoryStream();
             document.Save(stream, false);
@@ -518,6 +701,27 @@ namespace HRManagementSystems.Controllers
                 $"Attendance_Report_{DateTime.Now:yyyyMMddHHmmss}.pdf");
         }
 
+        // Helper method
+        private string FormatMinutes(string? minutesValue)
+        {
+            if (string.IsNullOrEmpty(minutesValue) || minutesValue == "-" || minutesValue == "0")
+                return "-";
 
+            if (int.TryParse(minutesValue, out int minutes))
+            {
+                if (minutes <= 0)
+                    return "-";
+
+                int hours = minutes / 60;
+                int mins = minutes % 60;
+
+                if (hours > 0)
+                    return $"{hours}h {mins}m";
+                else
+                    return $"{mins}m";
+            }
+
+            return minutesValue;
+        }
     }
 }
