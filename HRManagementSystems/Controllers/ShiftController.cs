@@ -792,6 +792,340 @@ namespace HRManagementSystems.Controllers
         }
 
 
+
+        // GET: Shift/HistoryReport
+        public async Task<IActionResult> HistoryReport(string? employeeCode, DateTime? fromDate, DateTime? toDate)
+        {
+            try
+            {
+                var role = HttpContext.Session.GetString("UserRole");
+                if (role != "Admin")
+                {
+                    TempData["ErrorMessage"] = "Access denied";
+                    return RedirectToAction("Index");
+                }
+
+                ViewBag.EmployeeCode = employeeCode;
+                ViewBag.FromDate = fromDate?.ToString("yyyy-MM-dd");
+                ViewBag.ToDate = toDate?.ToString("yyyy-MM-dd");
+
+                var report = await _shiftService.GetShiftHistoryReportAsync(employeeCode, fromDate, toDate);
+                return View(report);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Error in Shift History Report");
+                TempData["ErrorMessage"] = "Error generating report";
+                return View(new ShiftHistoryReportViewModel());
+            }
+        }
+
+
+
+        // GET: Shift/GenerateHistoryReport (PDF)
+        [HttpGet]
+        public async Task<IActionResult> GenerateHistoryReport(
+            string? employeeCode,
+            DateTime? fromDate,
+            DateTime? toDate,
+            string format)
+        {
+            if (format != "pdf")
+                return BadRequest();
+
+            var reportData = await _shiftService.GetShiftHistoryReportAsync(employeeCode, fromDate, toDate);
+
+            if (reportData == null || !reportData.EmployeeHistories.Any())
+                return BadRequest("No data found");
+
+            using var document = new PdfDocument();
+
+            // ===== COMPANY INFORMATION =====
+            string companyName = "HR MANAGEMENT SYSTEMS LTD.";
+            string companyTagline = "Enterprise Human Resource Solutions";
+            string companyAddress = "123 Corporate Avenue, Business District, Dhaka - 1205";
+            string companyPhone = "+880 1234-567890";
+            string companyEmail = "info@hrms.com";
+            string companyWeb = "www.hrms.com";
+
+            var page = document.AddPage();
+            page.Size = PageSize.A4;
+            page.Orientation = PageOrientation.Landscape;
+
+            var gfx = XGraphics.FromPdfPage(page);
+
+            // ===== FONT DEFINITIONS =====
+            var titleFont = new XFont("Arial", 18, XFontStyle.Bold);
+            var titleLightFont = new XFont("Arial", 11, XFontStyle.Bold);
+            var subTitleFont = new XFont("Arial", 14, XFontStyle.Bold);
+            var headerFont = new XFont("Arial", 9, XFontStyle.Bold);
+            var boldFont = new XFont("Arial", 8, XFontStyle.Bold);
+            var normalFont = new XFont("Arial", 8, XFontStyle.Regular);
+            var smallFont = new XFont("Arial", 7, XFontStyle.Regular);
+            var xSmallFont = new XFont("Arial", 6, XFontStyle.Regular);
+
+            // ===== PENS & BRUSHES =====
+            var blackPen = new XPen(XColors.Black, 0.5);
+            var thinBlackPen = new XPen(XColors.Black, 0.2);
+            var lightGrayBrush = new XSolidBrush(XColor.FromArgb(250, 250, 250));
+            var darkGrayBrush = new XSolidBrush(XColor.FromArgb(230, 230, 230));
+
+            double margin = 20;
+            double y = margin;
+            double pageWidth = page.Width - (margin * 2);
+            double rightX = page.Width - margin;
+
+            // ===== COMPANY HEADER =====
+            gfx.DrawLine(blackPen, margin, y - 5, page.Width - margin, y - 5);
+            gfx.DrawLine(thinBlackPen, margin, y - 7, page.Width - margin, y - 7);
+
+            gfx.DrawString(companyName, titleFont, XBrushes.Black,
+                new XRect(margin, y, pageWidth, 30), XStringFormats.TopLeft);
+            y += 22;
+
+            gfx.DrawString(companyTagline, titleLightFont, XBrushes.Black,
+                new XRect(margin, y, pageWidth, 20), XStringFormats.TopLeft);
+            y += 18;
+
+            gfx.DrawLine(blackPen, margin, y, page.Width - margin, y);
+            y += 8;
+
+            // Contact Info
+            gfx.DrawString("CORPORATE OFFICE", smallFont, XBrushes.Black,
+                new XRect(margin, y, 120, 12), XStringFormats.TopLeft);
+            gfx.DrawString(companyAddress, xSmallFont, XBrushes.Black,
+                new XRect(margin, y + 12, 250, 12), XStringFormats.TopLeft);
+
+            gfx.DrawString("CONTACT", smallFont, XBrushes.Black,
+                new XRect(rightX - 200, y, 80, 12), XStringFormats.TopLeft);
+            gfx.DrawString($"Phone: {companyPhone}", xSmallFont, XBrushes.Black,
+                new XRect(rightX - 200, y + 12, 200, 12), XStringFormats.TopLeft);
+            gfx.DrawString($"Email: {companyEmail}", xSmallFont, XBrushes.Black,
+                new XRect(rightX - 200, y + 24, 200, 12), XStringFormats.TopLeft);
+
+            y += 50;
+
+            gfx.DrawLine(thinBlackPen, margin, y, page.Width - margin, y);
+            y += 2;
+            gfx.DrawLine(blackPen, margin, y, page.Width - margin, y);
+            y += 15;
+
+            // ===== REPORT TITLE =====
+            gfx.DrawString("EMPLOYEE SHIFT HISTORY REPORT", subTitleFont, XBrushes.Black,
+                new XRect(margin, y, pageWidth, 25), XStringFormats.Center);
+            y += 25;
+
+            gfx.DrawLine(blackPen, margin + 150, y - 5, page.Width - margin - 150, y - 5);
+            y += 10;
+
+            // ===== FILTER CARD =====
+            gfx.DrawRectangle(lightGrayBrush, margin, y, pageWidth, 45);
+            gfx.DrawRectangle(blackPen, margin, y, pageWidth, 45);
+
+            string fromDateText = fromDate?.ToString("dd-MMM-yyyy") ?? "All Records";
+            string toDateText = toDate?.ToString("dd-MMM-yyyy") ?? "All Records";
+            string empCodeText = string.IsNullOrEmpty(employeeCode) ? "All Employees" : employeeCode;
+
+            gfx.DrawString("FROM DATE:", smallFont, XBrushes.Black,
+                new XRect(margin + 10, y + 8, 70, 12), XStringFormats.TopLeft);
+            gfx.DrawString(fromDateText, normalFont, XBrushes.Black,
+                new XRect(margin + 85, y + 8, 120, 12), XStringFormats.TopLeft);
+
+            gfx.DrawString("TO DATE:", smallFont, XBrushes.Black,
+                new XRect(margin + 10, y + 25, 70, 12), XStringFormats.TopLeft);
+            gfx.DrawString(toDateText, normalFont, XBrushes.Black,
+                new XRect(margin + 85, y + 25, 120, 12), XStringFormats.TopLeft);
+
+            gfx.DrawString("EMPLOYEE:", smallFont, XBrushes.Black,
+                new XRect(margin + 250, y + 8, 70, 12), XStringFormats.TopLeft);
+            gfx.DrawString(empCodeText, normalFont, XBrushes.Black,
+                new XRect(margin + 325, y + 8, 200, 12), XStringFormats.TopLeft);
+
+            gfx.DrawString("GENERATED:", smallFont, XBrushes.Black,
+                new XRect(margin + 250, y + 25, 80, 12), XStringFormats.TopLeft);
+            gfx.DrawString(DateTime.Now.ToString("dd-MMM-yyyy hh:mm tt"), normalFont, XBrushes.Black,
+                new XRect(margin + 335, y + 25, 180, 12), XStringFormats.TopLeft);
+
+            y += 60;
+
+            // ===== EMPLOYEE LOOP =====
+            foreach (var employee in reportData.EmployeeHistories)
+            {
+                // Employee Header Card
+                gfx.DrawRectangle(darkGrayBrush, margin, y, pageWidth, 30);
+                gfx.DrawRectangle(blackPen, margin, y, pageWidth, 30);
+
+                gfx.DrawString($"Employee: {employee.EmployeeName} ({employee.EmployeeCode})", boldFont, XBrushes.Black,
+                    new XRect(margin + 10, y + 5, 300, 12), XStringFormats.TopLeft);
+                gfx.DrawString($"Dept: {employee.Department}", normalFont, XBrushes.Black,
+                    new XRect(margin + 10, y + 18, 200, 12), XStringFormats.TopLeft);
+
+                // Current Shift Badge
+                if (employee.CurrentShift != null)
+                {
+                    gfx.DrawString("CURRENT SHIFT:", smallFont, XBrushes.Black,
+                        new XRect(margin + 350, y + 8, 100, 10), XStringFormats.TopLeft);
+                    gfx.DrawString($"{employee.CurrentShift.ShiftCode} - {employee.CurrentShift.ShiftName}",
+                        boldFont, XBrushes.Black, new XRect(margin + 450, y + 8, 200, 12), XStringFormats.TopLeft);
+                }
+
+                y += 35;
+
+                // Timeline Header
+                string[] timelineHeaders = { "SL", "SHIFT", "TYPE", "FROM DATE", "TO DATE", "DURATION", "STATUS", "RETURN TO" };
+                double[] colWidths = { 30, 90, 60, 70, 70, 60, 50, 80 };
+
+                double x = margin;
+                gfx.DrawRectangle(darkGrayBrush, margin, y, pageWidth, 18);
+                gfx.DrawRectangle(blackPen, margin, y, pageWidth, 18);
+
+                for (int i = 0; i < timelineHeaders.Length; i++)
+                {
+                    gfx.DrawRectangle(blackPen, x, y, colWidths[i], 18);
+                    gfx.DrawString(timelineHeaders[i], headerFont, XBrushes.Black,
+                        new XRect(x + 2, y + 3, colWidths[i] - 4, 12), XStringFormats.Center);
+                    x += colWidths[i];
+                }
+
+                y += 18;
+
+                // Timeline Rows
+                int sl = 0;
+                foreach (var history in employee.ShiftHistory.OrderByDescending(h => h.EffectiveFrom))
+                {
+                    sl++;
+                    if (sl % 2 == 0)
+                        gfx.DrawRectangle(lightGrayBrush, margin, y, pageWidth, 18);
+
+                    x = margin;
+
+                    // SL
+                    gfx.DrawRectangle(blackPen, x, y, colWidths[0], 18);
+                    gfx.DrawString(sl.ToString(), normalFont, XBrushes.Black,
+                        new XRect(x + 2, y + 3, colWidths[0] - 4, 12), XStringFormats.Center);
+                    x += colWidths[0];
+
+                    // SHIFT
+                    gfx.DrawRectangle(blackPen, x, y, colWidths[1], 18);
+                    string shiftDisplay = $"{history.ShiftCode} - {history.ShiftName}";
+                    if (shiftDisplay.Length > 15) shiftDisplay = shiftDisplay.Substring(0, 12) + "...";
+                    gfx.DrawString(shiftDisplay, normalFont, XBrushes.Black,
+                        new XRect(x + 2, y + 3, colWidths[1] - 4, 12), XStringFormats.TopLeft);
+                    x += colWidths[1];
+
+                    // TYPE
+                    gfx.DrawRectangle(blackPen, x, y, colWidths[2], 18);
+                    gfx.DrawString(history.ShiftType, normalFont, XBrushes.Black,
+                        new XRect(x + 2, y + 3, colWidths[2] - 4, 12), XStringFormats.Center);
+                    x += colWidths[2];
+
+                    // FROM DATE
+                    gfx.DrawRectangle(blackPen, x, y, colWidths[3], 18);
+                    gfx.DrawString(history.EffectiveFrom.ToString("dd-MMM-yy"), normalFont, XBrushes.Black,
+                        new XRect(x + 2, y + 3, colWidths[3] - 4, 12), XStringFormats.Center);
+                    x += colWidths[3];
+
+                    // TO DATE
+                    gfx.DrawRectangle(blackPen, x, y, colWidths[4], 18);
+                    string toDateStr = history.EffectiveTo?.ToString("dd-MMM-yy") ?? "Present";
+                    gfx.DrawString(toDateStr, normalFont, XBrushes.Black,
+                        new XRect(x + 2, y + 3, colWidths[4] - 4, 12), XStringFormats.Center);
+                    x += colWidths[4];
+
+                    // DURATION
+                    gfx.DrawRectangle(blackPen, x, y, colWidths[5], 18);
+                    gfx.DrawString(history.DurationDays + " days", normalFont, XBrushes.Black,
+                        new XRect(x + 2, y + 3, colWidths[5] - 4, 12), XStringFormats.Center);
+                    x += colWidths[5];
+
+                    // STATUS
+                    gfx.DrawRectangle(blackPen, x, y, colWidths[6], 18);
+                    string status = history.IsCurrent ? "Current" : "Past";
+                    gfx.DrawString(status, normalFont, XBrushes.Black,
+                        new XRect(x + 2, y + 3, colWidths[6] - 4, 12), XStringFormats.Center);
+                    x += colWidths[6];
+
+                    // RETURN TO
+                    gfx.DrawRectangle(blackPen, x, y, colWidths[7], 18);
+                    string returnTo = history.ReturnToShiftName ?? "-";
+                    if (returnTo.Length > 10) returnTo = returnTo.Substring(0, 8) + "...";
+                    gfx.DrawString(returnTo, normalFont, XBrushes.Black,
+                        new XRect(x + 2, y + 3, colWidths[7] - 4, 12), XStringFormats.Center);
+
+                    y += 18;
+
+                    // Page Break
+                    if (y > page.Height - 50)
+                    {
+                        page = document.AddPage();
+                        page.Size = PageSize.A4;
+                        page.Orientation = PageOrientation.Landscape;
+                        gfx = XGraphics.FromPdfPage(page);
+                        y = margin;
+                    }
+                }
+
+                // Next Shift Info
+                if (employee.NextShift != null)
+                {
+                    y += 5;
+                    gfx.DrawString($"➡ Next Shift: {employee.NextShift.ShiftName} from {employee.NextShiftDate:dd-MMM-yyyy}",
+                        normalFont, XBrushes.Black, new XRect(margin + 20, y, 400, 12), XStringFormats.TopLeft);
+                    y += 15;
+                }
+
+                y += 10;
+
+                // Page Break between employees
+                if (y > page.Height - 80)
+                {
+                    page = document.AddPage();
+                    page.Size = PageSize.A4;
+                    page.Orientation = PageOrientation.Landscape;
+                    gfx = XGraphics.FromPdfPage(page);
+                    y = margin;
+                }
+            }
+
+            // ===== SUMMARY STATISTICS =====
+            y += 15;
+
+            gfx.DrawRectangle(lightGrayBrush, margin, y, pageWidth, 50);
+            gfx.DrawRectangle(blackPen, margin, y, pageWidth, 50);
+
+            gfx.DrawString("📊 SUMMARY STATISTICS", boldFont, XBrushes.Black,
+                new XRect(margin + 10, y + 5, pageWidth - 20, 12), XStringFormats.TopLeft);
+
+            gfx.DrawString($"Total Employees: {reportData.TotalEmployees}", normalFont, XBrushes.Black,
+                new XRect(margin + 20, y + 22, 200, 12), XStringFormats.TopLeft);
+            gfx.DrawString($"Total Shift Changes: {reportData.TotalShiftChanges}", normalFont, XBrushes.Black,
+                new XRect(margin + 220, y + 22, 200, 12), XStringFormats.TopLeft);
+            gfx.DrawString($"Avg Changes/Employee: {(reportData.TotalEmployees > 0 ? (reportData.TotalShiftChanges / (double)reportData.TotalEmployees).ToString("0.0") : "0")}",
+                normalFont, XBrushes.Black, new XRect(margin + 420, y + 22, 200, 12), XStringFormats.TopLeft);
+
+            y += 65;
+
+            // ===== FOOTER =====
+            double footerY = page.Height - 25;
+            gfx.DrawLine(blackPen, margin, footerY, page.Width - margin, footerY);
+
+            string userName = HttpContext.Session.GetString("UserName") ?? "Admin";
+            gfx.DrawString($"Page {document.Pages.Count}", xSmallFont, XBrushes.Black,
+                new XRect(margin, footerY + 5, 100, 10), XStringFormats.TopLeft);
+            gfx.DrawString($"Generated by: {userName} | {DateTime.Now:dd-MMM-yyyy hh:mm:ss tt}",
+                xSmallFont, XBrushes.Black, new XRect(margin + 200, footerY + 5, 300, 10), XStringFormats.Center);
+            gfx.DrawString("CONFIDENTIAL", xSmallFont, XBrushes.Black,
+                new XRect(rightX - 100, footerY + 5, 100, 10), XStringFormats.TopRight);
+
+            using var stream = new MemoryStream();
+            document.Save(stream, false);
+
+            return File(
+                stream.ToArray(),
+                "application/pdf",
+                $"Shift_History_Report_{DateTime.Now:yyyyMMddHHmmss}.pdf");
+        }
+
         // NEW: Assign Temporary Shift
         [HttpPost]
         public async Task<IActionResult> AssignTemporaryShift([FromBody] TemporaryShiftAssignDto model)
