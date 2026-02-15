@@ -1,4 +1,7 @@
+using Hangfire; // Hangfire namespace
+using Hangfire.SqlServer; // SQL Server storage
 using HRManagementSystems.LeaveManagementDBContext;
+using HRManagementSystems.Models;
 using HRManagementSystems.Service.Accounts;
 using HRManagementSystems.Service.Attendance;
 using HRManagementSystems.Service.Dashboard;
@@ -10,8 +13,6 @@ using HRManagementSystems.Service.Shift;
 using HRManagementSystems.Service.UserManagement;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.EntityFrameworkCore;
-using Hangfire; // Hangfire namespace
-using Hangfire.SqlServer; // SQL Server storage
 
 namespace HRManagementSystems
 {
@@ -49,6 +50,9 @@ namespace HRManagementSystems
             builder.Services.AddScoped<IReport, ReportService>();
             builder.Services.AddScoped<AttendanceService>();
 
+
+            // Add this after builder.Services.AddControllersWithViews();
+            builder.Services.Configure<CompanyInfo>(builder.Configuration.GetSection("CompanyInfo"));
             // ===== Hangfire Configuration for Auto Temporary Shift Return =====
             builder.Services.AddHangfire(config =>
             {

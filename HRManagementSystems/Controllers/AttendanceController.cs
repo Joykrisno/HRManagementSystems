@@ -1,6 +1,7 @@
 ﻿using HRManagementSystems.Models;
 using HRManagementSystems.Service.Attendance;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.Options;
 using PdfSharpCore;
 using PdfSharpCore.Drawing;
 using PdfSharpCore.Pdf;
@@ -9,14 +10,16 @@ using System.Threading.Tasks;
 
 namespace HRManagementSystems.Controllers
 {
-    public class AttendanceController : Controller
+    public class AttendanceController : BaseController
     {
         private readonly IAttendanceService _attendanceService;
         private readonly ILogger<AttendanceController> _logger;
 
         public AttendanceController(
             IAttendanceService attendanceService,
-            ILogger<AttendanceController> logger)
+            ILogger<AttendanceController> logger,
+            IOptions<CompanyInfo> companyInfo) : base(companyInfo)
+
         {
             _attendanceService = attendanceService;
             _logger = logger;
@@ -378,11 +381,7 @@ namespace HRManagementSystems.Controllers
 
 
         [HttpGet]
-        public async Task<IActionResult> GenerateReport(
-    string? employeeCode,
-    DateTime? fromDate,
-    DateTime? toDate,
-    string format)
+        public async Task<IActionResult> GenerateReport(string? employeeCode,DateTime? fromDate,DateTime? toDate,string format)
         {
             if (format != "pdf")
                 return BadRequest();
@@ -395,12 +394,16 @@ namespace HRManagementSystems.Controllers
 
             using var document = new PdfDocument();
 
-            // Company Information
-            string companyName = "HR MANAGEMENT SYSTEMS LTD.";
-            string companyAddress = "123 Corporate Avenue, Business District";
-            string companyPhone = "+880 1234-567890";
-            string companyEmail = "info@hrms.com";
-            string companyWeb = "www.hrms.com";
+            
+
+            string companyName = _companyInfo.companyName;
+            string companyTagline = _companyInfo.Tagline;
+            string companyAddress = _companyInfo.companyAddress;
+            string companyPhone = _companyInfo.companyPhone;
+            string companyEmail = _companyInfo.companyEmail;
+            string companyWeb = _companyInfo.companyWeb;
+            string companyTaxId = _companyInfo.companyTaxId;
+            string companyVAT = _companyInfo.companyVAT;
 
             var page = document.AddPage();
             page.Size = PageSize.A4;

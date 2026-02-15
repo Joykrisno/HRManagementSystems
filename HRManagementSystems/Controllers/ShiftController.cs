@@ -3,6 +3,7 @@ using HRManagementSystems.Models.ViewModels;
 using HRManagementSystems.Service.Shift;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.Options;
 using PdfSharpCore;
 using PdfSharpCore.Drawing;
 using PdfSharpCore.Pdf;
@@ -11,12 +12,12 @@ using System.Threading.Tasks;
 
 namespace HRManagementSystems.Controllers
 {
-    public class ShiftController : Controller
+    public class ShiftController : BaseController
     {
         private readonly IShiftService _shiftService;
         private readonly ILogger<ShiftController> _logger;
 
-        public ShiftController(IShiftService shiftService, ILogger<ShiftController> logger)
+        public ShiftController(IShiftService shiftService, ILogger<ShiftController> logger, IOptions<CompanyInfo> companyInfo) : base(companyInfo)
         {
             _shiftService = shiftService;
             _logger = logger;
@@ -841,12 +842,14 @@ namespace HRManagementSystems.Controllers
             using var document = new PdfDocument();
 
             // ===== COMPANY INFORMATION =====
-            string companyName = "HR MANAGEMENT SYSTEMS LTD.";
-            string companyTagline = "Enterprise Human Resource Solutions";
-            string companyAddress = "123 Corporate Avenue, Business District, Dhaka - 1205";
-            string companyPhone = "+880 1234-567890";
-            string companyEmail = "info@hrms.com";
-            string companyWeb = "www.hrms.com";
+            string companyName = _companyInfo.companyName;
+            string companyTagline = _companyInfo.Tagline;
+            string companyAddress = _companyInfo.companyAddress;
+            string companyPhone = _companyInfo.companyPhone;
+            string companyEmail = _companyInfo.companyEmail;
+            string companyWeb = _companyInfo.companyWeb;
+            string companyTaxId = _companyInfo.companyTaxId;
+            string companyVAT = _companyInfo.companyVAT;
 
             var page = document.AddPage();
             page.Size = PageSize.A4;
