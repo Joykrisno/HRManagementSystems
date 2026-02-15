@@ -38,6 +38,10 @@ namespace HRManagementSystems.Service.Shift
         Task<int> GetShiftEmployeeCountAsync(int shiftId);
         Task<List<Models.ShiftSummary>> GetShiftSummaryReportAsync(DateTime fromDate, DateTime toDate);
 
+        Task<ShiftHistoryReportViewModel> GetShiftHistoryReportAsync(string? employeeCode, DateTime? fromDate, DateTime? toDate);
+
+        Task<List<ShiftReportViewModel>> GetShiftReportAsync(string? shiftCode, DateTime? fromDate, DateTime? toDate);
+
         // ================= DASHBOARD & ASSIGNMENT =================
         Task<ShiftDashboardViewModel> GetShiftDashboardDataAsync();
         Task<List<Models.Employee>> GetEmployeesWithoutShiftAsync();

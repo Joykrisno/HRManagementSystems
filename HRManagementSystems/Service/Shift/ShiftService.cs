@@ -328,6 +328,156 @@ namespace HRManagementSystems.Service.Shift
             }
         }
 
+        public async Task<List<ShiftReportViewModel>> GetShiftReportAsync(string? shiftCode, DateTime? fromDate, DateTime? toDate)
+        {
+            try
+            {
+                var query = _context.shifts
+                    .Include(s => s.EmployeeShifts)
+                    .AsQueryable();
+
+                // Apply filters
+                if (!string.IsNullOrEmpty(shiftCode))
+                {
+                    query = query.Where(s => s.ShiftCode.Contains(shiftCode) || s.ShiftName.Contains(shiftCode));
+                }
+
+                var shifts = await query.ToListAsync();
+
+                var report = shifts.Select(s => new ShiftReportViewModel
+                {
+                    ShiftId = s.ShiftId,
+                    ShiftCode = s.ShiftCode,
+                    ShiftName = s.ShiftName,
+                    StartTime = s.StartTime,
+                    EndTime = s.EndTime,
+                    GraceIn = s.GraceIn,
+                    GraceOut = s.GraceOut,
+                    IsActive = s.IsActive,
+                    TotalEmployees = s.EmployeeShifts?.Count(es => es.IsCurrent) ?? 0,  // Using TotalEmployees
+                    FromDate = fromDate ?? DateTime.MinValue,
+                    ToDate = toDate ?? DateTime.MaxValue,
+                    GeneratedDate = DateTime.Now
+                }).ToList();
+
+                return report;
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Error getting shift report");
+                return new List<ShiftReportViewModel>();
+            }
+        }
+
+
+        public async Task<ShiftHistoryReportViewModel> GetShiftHistoryReportAsync(string? employeeCode, DateTime? fromDate, DateTime? toDate)
+        {
+            try
+            {
+                var query = _context.EmployeeShifts
+                    .Include(es => es.Employee)
+                    .Include(es => es.Shift)
+                    .Include(es => es.ReturnToShift)
+                    .AsQueryable();
+
+                // Apply date filters
+                if (fromDate.HasValue)
+                {
+                    query = query.Where(es => es.EffectiveFrom >= fromDate.Value ||
+                                              (es.EffectiveTo.HasValue && es.EffectiveTo.Value >= fromDate.Value));
+                }
+                if (toDate.HasValue)
+                {
+                    query = query.Where(es => es.EffectiveFrom <= toDate.Value);
+                }
+
+                var employeeShifts = await query
+                    .OrderBy(es => es.Employee.FullName)
+                    .ThenBy(es => es.EffectiveFrom)
+                    .ToListAsync();
+
+                // Group by employee
+                var employeeGroups = employeeShifts
+                    .GroupBy(es => es.EmployeeId)
+                    .Select(g => new EmployeeShiftHistory
+                    {
+                        EmployeeId = g.Key,
+                        EmployeeCode = g.First().Employee.EmployeeCode,
+                        EmployeeName = g.First().Employee.FullName,
+                        Department = g.First().Employee.Department ?? "N/A",
+                        Designation = g.First().Employee.Designation ?? "N/A",
+                        CurrentShift = g.Where(es => es.IsCurrent)
+                            .Select(es => new ShiftInfo
+                            {
+                                ShiftId = es.ShiftId,
+                                ShiftCode = es.Shift.ShiftCode,
+                                ShiftName = es.Shift.ShiftName,
+                                StartTime = es.Shift.StartTime,
+                                EndTime = es.Shift.EndTime,
+                                EffectiveFrom = es.EffectiveFrom,
+                                EffectiveTo = es.EffectiveTo
+                            }).FirstOrDefault(),
+                        ShiftHistory = g.Select(es => new ShiftHistoryItem
+                        {
+                            ShiftId = es.ShiftId,
+                            ShiftCode = es.Shift.ShiftCode,
+                            ShiftName = es.Shift.ShiftName,
+                            StartTime = es.Shift.StartTime,
+                            EndTime = es.Shift.EndTime,
+                            EffectiveFrom = es.EffectiveFrom,
+                            EffectiveTo = es.EffectiveTo,
+                            IsCurrent = es.IsCurrent,
+                            IsTemporary = es.IsTemporary,
+                            ReturnToShiftId = es.ReturnToShiftId,
+                            ReturnToShiftName = es.ReturnToShift?.ShiftName,
+                            ReturnDate = es.ReturnDate
+                        }).ToList(),
+                        NextShift = g.Where(es => es.EffectiveFrom > DateTime.Today && !es.IsCurrent)
+                            .OrderBy(es => es.EffectiveFrom)
+                            .Select(es => new ShiftInfo
+                            {
+                                ShiftId = es.ShiftId,
+                                ShiftCode = es.Shift.ShiftCode,
+                                ShiftName = es.Shift.ShiftName,
+                                StartTime = es.Shift.StartTime,
+                                EndTime = es.Shift.EndTime,
+                                EffectiveFrom = es.EffectiveFrom,
+                                EffectiveTo = es.EffectiveTo
+                            }).FirstOrDefault(),
+                        NextShiftDate = g.Where(es => es.EffectiveFrom > DateTime.Today && !es.IsCurrent)
+                            .OrderBy(es => es.EffectiveFrom)
+                            .Select(es => (DateTime?)es.EffectiveFrom)
+                            .FirstOrDefault()
+                    })
+                    .ToList();
+
+                // Apply employee filter
+                if (!string.IsNullOrEmpty(employeeCode))
+                {
+                    employeeGroups = employeeGroups
+                        .Where(e => e.EmployeeCode.Contains(employeeCode) ||
+                                   e.EmployeeName.Contains(employeeCode))
+                        .ToList();
+                }
+
+                return new ShiftHistoryReportViewModel
+                {
+                    FromDate = fromDate ?? DateTime.MinValue,
+                    ToDate = toDate ?? DateTime.MaxValue,
+                    GeneratedDate = DateTime.Now,
+                    EmployeeCode = employeeCode,
+                    TotalEmployees = employeeGroups.Count,
+                    TotalShiftChanges = employeeGroups.Sum(e => e.ShiftHistory.Count),
+                    EmployeeHistories = employeeGroups
+                };
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Error getting shift history report");
+                return new ShiftHistoryReportViewModel();
+            }
+        }
+
         // ================= DASHBOARD & ASSIGNMENT =================
 
         public async Task<ShiftDashboardViewModel> GetShiftDashboardDataAsync()

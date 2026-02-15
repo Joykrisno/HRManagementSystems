@@ -1,0 +1,182 @@
+﻿@using HRManagementSystems.Service.Attendance
+@model List<AttendanceReport>
+@{
+    ViewData["Title"] = "Attendance Report";
+    var employeeCode = ViewBag.EmployeeCode as string;
+    var fromDate = ViewBag.FromDate as string;
+    var toDate = ViewBag.ToDate as string;
+}
+
+<div class="card">
+    <div class="card-header bg-primary text-white">
+<div class="row align-items-center">
+    <div class="col-md-6">
+        <h4 class="mb-0">Attendance Report</h4>
+    </div>
+    <div class="col-md-6 text-end">
+        <!-- PDF Download Button -->
+        <a class="btn btn-outline-dark btn-sm"
+           href="@Url.Action("GenerateReport", "Attendance", new { employeeCode = employeeCode,fromDate = fromDate,toDate = toDate,format = "pdf"})">
+            <i class="fas fa-file-pdf me-1"></i>
+            Download PDF
+        </a>
+        
+        <!-- Export Excel Button -->
+        <button class="btn btn-success btn-sm" onclick="exportToExcel()">
+            <i class="fas fa-file-excel me-1"></i>
+            Export Excel
+        </button>
+    </div>
+</div>
+    </div>
+    
+    <div class="card-body">
+        <!-- Filters -->
+        <form method="get" class="row mb-3">
+            <div class="col-md-3">
+                <label>Employee Code</label>
+                <input type="text" name="employeeCode" class="form-control" 
+                       value="@employeeCode" placeholder="Enter code">
+            </div>
+            <div class="col-md-3">
+                <label>From Date</label>
+                <input type="date" name="fromDate" class="form-control" 
+                       value="@fromDate">
+            </div>
+            <div class="col-md-3">
+                <label>To Date</label>
+                <input type="date" name="toDate" class="form-control" 
+                       value="@toDate">
+            </div>
+            <div class="col-md-3">
+                <label>&nbsp;</label>
+                <div>
+                    <button type="submit" class="btn btn-primary">
+                        <i class="fas fa-search"></i> Generate
+                    </button>
+                    <a href="@Url.Action("Report")" class="btn btn-secondary">
+                        Clear
+                    </a>
+                </div>
+            </div>
+        </form>
+
+        <!-- Report Table -->
+        @if (Model.Any())
+        {
+            <div class="table-responsive">
+                <table class="table table-bordered table-striped" id="reportTable">
+                    <thead class="table-dark">
+                        <tr>
+                            <th>Date</th>
+                            <th>Emp Code</th>
+                            <th>Employee Name</th>
+                            <th>In Time</th>
+                            <th>Out Time</th>
+                            <th>Work Hours</th>
+                            <th>Status</th>
+                            <th>Late By</th>
+                            <th>Early By</th>
+                            <th>Remarks</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var item in Model)
+                        {
+                            <tr>
+                                <td>@item.Date.ToString("dd-MMM-yyyy")</td>
+                                <td>@item.EmployeeCode</td>
+                                <td>@item.EmployeeName</td>
+                                <td>@(item.InTime?.ToString("hh:mm tt") ?? "-")</td>
+                                <td>@(item.OutTime?.ToString("hh:mm tt") ?? "-")</td>
+                                <td>@((item.WorkingMinutes / 60.0).ToString("0.00")) hrs</td>
+                                <td>
+                                    @if (item.Status == "Present")
+                                    {
+                                        <span class="badge bg-success">@item.Status</span>
+                                    }
+                                    else if (item.Status == "Absent")
+                                    {
+                                        <span class="badge bg-danger">@item.Status</span>
+                                    }
+                                    else if (item.Status == "Half Day")
+                                    {
+                                        <span class="badge bg-warning">@item.Status</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="badge bg-secondary">@item.Status</span>
+                                    }
+                                </td>
+                                <td>@item.LateBy</td>
+                                <td>@item.EarlyBy</td>
+                                <td>@item.Remarks</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+            
+            <!-- Summary Statistics -->
+            <div class="row mt-4">
+                <div class="col-md-12">
+                    <div class="alert alert-info">
+                        <h5>Summary Statistics</h5>
+                        <div class="row">
+                            <div class="col-md-3">
+                                <strong>Total Records:</strong> @Model.Count
+                            </div>
+                            <div class="col-md-3">
+                                <strong>Total Employees:</strong> @Model.Select(m => m.EmployeeCode).Distinct().Count()
+                            </div>
+                            <div class="col-md-3">
+                                <strong>Present Days:</strong> @Model.Count(m => m.Status == "Present")
+                            </div>
+                            <div class="col-md-3">
+                                <strong>Absent Days:</strong> @Model.Count(m => m.Status == "Absent")
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        }
+        else
+        {
+            <div class="alert alert-warning">
+                No attendance records found for the selected criteria.
+            </div>
+        }
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        function exportToExcel() {
+            alert("Excel export feature will be implemented soon");
+        }
+        
+        // AJAX PDF generation (Optional)
+        function generatePDF() {
+            $.ajax({
+                url: '@Url.Action("GetPDFReport")',
+                type: 'POST',
+                data: {
+                    employeeCode: '@employeeCode',
+                    fromDate: '@fromDate',
+                    toDate: '@toDate'
+                },
+                success: function(response) {
+                    if (response.success) {
+                        // Download PDF
+                        var link = document.createElement('a');
+                        link.href = 'data:application/pdf;base64,' + response.data;
+                        link.download = response.fileName;
+                        link.click();
+                    } else {
+                        alert('Error: ' + response.message);
+                    }
+                }
+            });
+        }
+    </script>
+}

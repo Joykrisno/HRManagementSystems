@@ -664,7 +664,7 @@ namespace HRManagementSystems.Service.Attendance
         {
             var today = punchTime.Date;
 
-            // আজকের সব attendance
+            
             var todayRecords = await _context.Attendances
                 .Where(a => a.EmployeeId == employeeId && a.PunchTime.Date == today)
                 .OrderByDescending(a => a.PunchTime)
@@ -679,7 +679,7 @@ namespace HRManagementSystems.Service.Attendance
             if ((punchTime - lastPunch.PunchTime).TotalMinutes < 10)
                 return null;
 
-            // OUT punch এর duplicate হলে update করতে হবে
+            
             if (lastPunch.PunchType == "OUT")
                 return "UPDATE_OUT";
 
