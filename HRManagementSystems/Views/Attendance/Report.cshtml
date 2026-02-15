@@ -9,29 +9,25 @@
 
 <div class="card">
     <div class="card-header bg-primary text-white">
-        <div class="row">
-            <div class="col-md-6">
-                <h4>Attendance Report</h4>
-            </div>
-            <div class="col-md-6 text-end">
-                <!-- PDF Download Button -->
-<a class="btn btn-outline-dark btn-sm"
-               href="@Url.Action("GenerateReport", "Attendance", new { 
-                   employeeCode = employeeCode,
-                   fromDate = fromDate,
-                   toDate = toDate,
-                   format = "pdf"
-               })">
-                <i class="fas fa-file-pdf me-1"></i>
-                Download PDF
-            </a>
-                             
-                <!-- Export Excel Button (Optional) -->
-                <button class="btn btn-success btn-sm" onclick="exportToExcel()">
-                    <i class="fas fa-file-excel"></i> Export Excel
-                </button>
-            </div>
-        </div>
+<div class="row align-items-center">
+    <div class="col-md-6">
+        <h4 class="mb-0">Attendance Report</h4>
+    </div>
+    <div class="col-md-6 text-end">
+        <!-- PDF Download Button -->
+        <a class="btn btn-outline-dark btn-sm"
+           href="@Url.Action("GenerateReport", "Attendance", new { employeeCode = employeeCode,fromDate = fromDate,toDate = toDate,format = "pdf"})">
+            <i class="fas fa-file-pdf me-1"></i>
+            Download PDF
+        </a>
+        
+        <!-- Export Excel Button -->
+        <button class="btn btn-success btn-sm" onclick="exportToExcel()">
+            <i class="fas fa-file-excel me-1"></i>
+            Export Excel
+        </button>
+    </div>
+</div>
     </div>
     
     <div class="card-body">

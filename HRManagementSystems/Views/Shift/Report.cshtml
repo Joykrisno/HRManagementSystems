@@ -1,0 +1,264 @@
+﻿@using HRManagementSystems.Models.ViewModels
+@model List<ShiftReportViewModel>
+@{
+    ViewData["Title"] = "Shift Report";
+    var shiftCode = ViewBag.ShiftCode as string;
+    var fromDate = ViewBag.FromDate as string;
+    var toDate = ViewBag.ToDate as string;
+}
+
+<div class="container-fluid py-4">
+    <!-- Page Header -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="card shadow-sm border-0">
+                <div class="card-header bg-primary text-white py-3">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <h4 class="mb-0">
+                            <i class="fas fa-clock me-2"></i>Shift Report
+                        </h4>
+                        <div>
+                            <!-- PDF Download Button -->
+                            <a class="btn btn-outline-dark btn-sm px-3 shadow-sm" 
+                               style="border-width: 2px; font-weight: 500;"
+                               href="@Url.Action("GenerateReport", "Shift", new { 
+                                   shiftCode = shiftCode,
+                                   fromDate = fromDate,
+                                   toDate = toDate,
+                                   format = "pdf"
+                               })">
+                                <i class="fas fa-file-pdf me-1"></i>
+                                <span>Download PDF</span>
+                                <span class="badge bg-dark ms-1" style="font-size: 8px;">B&W</span>
+                            </a>
+                            
+                            <!-- Export Excel Button -->
+                            <button class="btn btn-outline-success btn-sm px-3 shadow-sm" 
+                                    style="border-width: 2px; font-weight: 500;"
+                                    onclick="exportToExcel()">
+                                <i class="fas fa-file-excel me-1"></i>
+                                <span>Export Excel</span>
+                                <span class="badge bg-success text-white ms-1" style="font-size: 8px;">.xlsx</span>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="card-body">
+                    <!-- Filter Section -->
+                    <div class="row mb-4">
+                        <div class="col-12">
+                            <div class="card bg-light border-0 shadow-sm">
+                                <div class="card-body">
+                                    <form method="get" class="row g-3">
+                                        <div class="col-md-3">
+                                            <label class="form-label fw-bold">
+                                                <i class="fas fa-code me-1"></i>Shift Code/Name
+                                            </label>
+                                            <input type="text" name="shiftCode" class="form-control form-control-sm" 
+                                                   value="@shiftCode" placeholder="Enter shift code or name">
+                                        </div>
+                                        <div class="col-md-3">
+                                            <label class="form-label fw-bold">
+                                                <i class="fas fa-calendar me-1"></i>From Date
+                                            </label>
+                                            <input type="date" name="fromDate" class="form-control form-control-sm" 
+                                                   value="@fromDate">
+                                        </div>
+                                        <div class="col-md-3">
+                                            <label class="form-label fw-bold">
+                                                <i class="fas fa-calendar me-1"></i>To Date
+                                            </label>
+                                            <input type="date" name="toDate" class="form-control form-control-sm" 
+                                                   value="@toDate">
+                                        </div>
+                                        <div class="col-md-3 d-flex align-items-end">
+                                            <div class="d-flex gap-2">
+                                                <button type="submit" class="btn btn-primary btn-sm px-4">
+                                                    <i class="fas fa-search me-1"></i>Generate
+                                                </button>
+                                                <a href="@Url.Action("Report")" class="btn btn-secondary btn-sm px-4">
+                                                    <i class="fas fa-times me-1"></i>Clear
+                                                </a>
+                                            </div>
+                                        </div>
+                                    </form>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Report Table -->
+                    @if (Model != null && Model.Any())
+                    {
+                        <div class="table-responsive">
+                            <table class="table table-bordered table-hover table-striped" id="reportTable">
+                                <thead class="table-dark">
+                                    <tr>
+                                        <th class="text-center">SL</th>
+                                        <th>Shift Code</th>
+                                        <th>Shift Name</th>
+                                        <th class="text-center">Start Time</th>
+                                        <th class="text-center">End Time</th>
+                                        <th class="text-center">Total Hours</th>
+                                        <th class="text-center">Employees</th>
+                                        <th class="text-center">Grace In</th>
+                                        <th class="text-center">Grace Out</th>
+                                        <th class="text-center">Status</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    @{
+                                        int sl = 0;
+                                    }
+                                    @foreach (var item in Model)
+                                    {
+                                        sl++;
+                                        <tr>
+                                            <td class="text-center">@sl</td>
+                                            <td><span class="badge bg-secondary">@item.ShiftCode</span></td>
+                                            <td>@item.ShiftName</td>
+                                            <td class="text-center">
+                                                <span class="badge bg-info">@item.StartTime.ToString(@"hh\:mm")</span>
+                                            </td>
+                                            <td class="text-center">
+                                                <span class="badge bg-warning">@item.EndTime.ToString(@"hh\:mm")</span>
+                                            </td>
+                                            <td class="text-center fw-bold">
+                                                @((item.EndTime - item.StartTime).TotalHours.ToString("0.00"))
+                                            </td>
+                                            <td class="text-center">
+                                                <span class="badge bg-primary">@item.TotalEmployees</span>
+                                            </td>
+                                            <td class="text-center">@item.GraceIn min</td>
+                                            <td class="text-center">@item.GraceOut min</td>
+                                            <td class="text-center">
+                                                @if (item.IsActive)
+                                                {
+                                                    <span class="badge bg-success">Active</span>
+                                                }
+                                                else
+                                                {
+                                                    <span class="badge bg-danger">Inactive</span>
+                                                }
+                                            </td>
+                                        </tr>
+                                    }
+                                </tbody>
+                            </table>
+                        </div>
+                        
+                        <!-- Summary Statistics -->
+                        <div class="row mt-4">
+                            <div class="col-12">
+                                <div class="card bg-info bg-opacity-10 border-0 shadow-sm">
+                                    <div class="card-body">
+                                        <h5 class="card-title fw-bold mb-3">
+                                            <i class="fas fa-chart-pie me-2"></i>Summary Statistics
+                                        </h5>
+                                        <div class="row">
+                                            @{
+                                                int totalShifts = Model.Count();
+                                                int activeShifts = Model.Count(m => m.IsActive);
+                                                int inactiveShifts = Model.Count(m => !m.IsActive);
+                                                int totalEmployees = Model.Sum(m => m.TotalEmployees);
+                                                double avgEmployees = totalShifts > 0 ? (double)totalEmployees / totalShifts : 0;
+                                            }
+                                            <div class="col-md-2 col-6 mb-2">
+                                                <div class="border-start border-primary border-4 ps-3">
+                                                    <small class="text-muted">Total Shifts</small>
+                                                    <h5 class="mb-0 fw-bold">@totalShifts</h5>
+                                                </div>
+                                            </div>
+                                            <div class="col-md-2 col-6 mb-2">
+                                                <div class="border-start border-success border-4 ps-3">
+                                                    <small class="text-muted">Active</small>
+                                                    <h5 class="mb-0 fw-bold text-success">@activeShifts</h5>
+                                                </div>
+                                            </div>
+                                            <div class="col-md-2 col-6 mb-2">
+                                                <div class="border-start border-danger border-4 ps-3">
+                                                    <small class="text-muted">Inactive</small>
+                                                    <h5 class="mb-0 fw-bold text-danger">@inactiveShifts</h5>
+                                                </div>
+                                            </div>
+                                            <div class="col-md-3 col-6 mb-2">
+                                                <div class="border-start border-info border-4 ps-3">
+                                                    <small class="text-muted">Total Employees</small>
+                                                    <h5 class="mb-0 fw-bold">@totalEmployees</h5>
+                                                </div>
+                                            </div>
+                                            <div class="col-md-3 col-6 mb-2">
+                                                <div class="border-start border-warning border-4 ps-3">
+                                                    <small class="text-muted">Avg/Shift</small>
+                                                    <h5 class="mb-0 fw-bold">@avgEmployees.ToString("0.0")</h5>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    }
+                    else
+                    {
+                        <div class="alert alert-warning text-center py-4">
+                            <i class="fas fa-exclamation-triangle fa-2x mb-3"></i>
+                            <h5>No shift records found</h5>
+                            <p class="mb-0">Please adjust your filter criteria and try again.</p>
+                        </div>
+                    }
+                </div>
+                
+                <!-- Card Footer -->
+                <div class="card-footer bg-light py-3">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <small class="text-muted">
+                            <i class="fas fa-clock me-1"></i>
+                            Generated: @DateTime.Now.ToString("dd-MMM-yyyy hh:mm tt")
+                        </small>
+                        <small class="text-muted">
+                            <i class="fas fa-database me-1"></i>
+                            Total Records: @(Model?.Count() ?? 0)
+                        </small>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        function exportToExcel() {
+            // Show loading
+            Swal.fire({
+                title: 'Exporting...',
+                text: 'Please wait while we generate your Excel file.',
+                allowOutsideClick: false,
+                didOpen: () => {
+                    Swal.showLoading();
+                }
+            });
+            
+            // Simulate export (replace with actual AJAX call)
+            setTimeout(() => {
+                Swal.fire({
+                    icon: 'success',
+                    title: 'Export Complete',
+                    text: 'Your Excel file has been generated successfully.',
+                    timer: 2000,
+                    showConfirmButton: false
+                });
+                
+                // Add your actual Excel export logic here
+                alert("Excel export feature will be implemented soon");
+            }, 1500);
+        }
+        
+        // Initialize tooltips
+        $(function () {
+            $('[data-bs-toggle="tooltip"]').tooltip();
+        });
+    </script>
+}

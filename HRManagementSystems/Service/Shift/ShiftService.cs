@@ -328,6 +328,47 @@ namespace HRManagementSystems.Service.Shift
             }
         }
 
+        public async Task<List<ShiftReportViewModel>> GetShiftReportAsync(string? shiftCode, DateTime? fromDate, DateTime? toDate)
+        {
+            try
+            {
+                var query = _context.shifts
+                    .Include(s => s.EmployeeShifts)
+                    .AsQueryable();
+
+                // Apply filters
+                if (!string.IsNullOrEmpty(shiftCode))
+                {
+                    query = query.Where(s => s.ShiftCode.Contains(shiftCode) || s.ShiftName.Contains(shiftCode));
+                }
+
+                var shifts = await query.ToListAsync();
+
+                var report = shifts.Select(s => new ShiftReportViewModel
+                {
+                    ShiftId = s.ShiftId,
+                    ShiftCode = s.ShiftCode,
+                    ShiftName = s.ShiftName,
+                    StartTime = s.StartTime,
+                    EndTime = s.EndTime,
+                    GraceIn = s.GraceIn,
+                    GraceOut = s.GraceOut,
+                    IsActive = s.IsActive,
+                    TotalEmployees = s.EmployeeShifts?.Count(es => es.IsCurrent) ?? 0,  // Using TotalEmployees
+                    FromDate = fromDate ?? DateTime.MinValue,
+                    ToDate = toDate ?? DateTime.MaxValue,
+                    GeneratedDate = DateTime.Now
+                }).ToList();
+
+                return report;
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Error getting shift report");
+                return new List<ShiftReportViewModel>();
+            }
+        }
+
         // ================= DASHBOARD & ASSIGNMENT =================
 
         public async Task<ShiftDashboardViewModel> GetShiftDashboardDataAsync()

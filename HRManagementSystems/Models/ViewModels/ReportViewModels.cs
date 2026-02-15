@@ -184,6 +184,9 @@ namespace HRManagementSystems.Models.ViewModels
         public DateTime FromDate { get; set; }
         public DateTime ToDate { get; set; }
         public DateTime GeneratedDate { get; set; }
+        public int GraceIn { get; set; }
+        public int GraceOut { get; set; }
+        public bool IsActive { get; set; }
         public int TotalEmployees { get; set; }
         public List<ShiftAttendanceItem> ShiftItems { get; set; } = new List<ShiftAttendanceItem>();
     }
