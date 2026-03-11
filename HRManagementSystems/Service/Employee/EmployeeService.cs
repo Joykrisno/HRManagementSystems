@@ -59,7 +59,7 @@ namespace HRManagementSystems.Service.EmployeeService
             Email, Phone, JoinDate, IsActive, CreatedDate,
             ImagePath, PresentAddress, PermanentAddress, CVPath,
             FatherName, MotherName, SpouseName,
-            Gender, IsMarried, Salary
+            Gender, IsMarried, Salary,ShiftId
         )
         VALUES
         (
@@ -67,7 +67,7 @@ namespace HRManagementSystems.Service.EmployeeService
             @Email, @Phone, @JoinDate, @IsActive, @CreatedDate,
             @ImagePath, @PresentAddress, @PermanentAddress, @CVPath,
             @FatherName, @MotherName, @SpouseName,
-            @Gender, @IsMarried, @Salary
+            @Gender, @IsMarried, @Salary, @ShiftId
         )";
 
             using var conn = new SqlConnection(_context.Database.GetConnectionString());
@@ -95,6 +95,8 @@ namespace HRManagementSystems.Service.EmployeeService
             cmd.Parameters.AddWithValue("@Gender", (object?)e.Gender ?? DBNull.Value);
             cmd.Parameters.AddWithValue("@IsMarried", e.IsMarried ? 1 : 0);
             cmd.Parameters.AddWithValue("@Salary", (object?)e.Salary ?? DBNull.Value);
+            cmd.Parameters.AddWithValue("@ShiftId", e.ShiftId == 0 ? 1 : e.ShiftId);
+
 
             conn.Open();
             return cmd.ExecuteNonQuery() > 0;
