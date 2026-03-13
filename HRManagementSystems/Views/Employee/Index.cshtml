@@ -1,7 +1,5 @@
 ﻿@model List<HRManagementSystems.Models.Employee>
 
-<link href="~/css/employee.css" rel="stylesheet" />
-
 <div class="accordion" id="empAccordion">
     <div class="accordion-item">
         <h2 class="accordion-header" id="headingOne">
@@ -60,7 +58,7 @@
                                 <div class="col-md-4 mb-3">
                                     <label class="form-label-modern">Employee Code</label>
                                     <input type="text" id="EmployeeCode" name="EmployeeCode"
-                                           class="form-control modern-input"
+                                           class="form-control modern-input" readonly
                                            placeholder="Auto-generated" />
                                 </div>
                                 <div class="col-md-4 mb-3">
@@ -427,6 +425,8 @@
         </div>
     </div>
 </div>
+
+<link href="~/css/employee.css" rel="stylesheet" />
 
 @section Scripts {
     <script src="~/js/employee.js"></script>
