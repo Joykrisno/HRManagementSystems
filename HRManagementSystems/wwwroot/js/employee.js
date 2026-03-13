@@ -1,262 +1,366 @@
 ﻿$(document).ready(function () {
-    // Initialize DataTable
-    $('#employeeTable').DataTable({
+
+    // ============================
+    // DATATABLE
+    // ============================
+
+    var table = $('#employeeTable').DataTable({
         paging: true,
         pageLength: 5,
         searching: true,
         ordering: true,
         lengthChange: false,
-        info: true,
-        language: {
-            paginate: {
-                previous: "<",
-                next: ">"
-            }
-        }
+        info: true
     });
 
-    // Auto-generate Employee Code
+    // ============================
+    // AUTO EMPLOYEE CODE
+    // ============================
+
     function generateEmpCode() {
+
         let lastCode = 0;
-        $('#employeeTable tbody tr').each(function () {
-            let code = parseInt($(this).find('td:first').text());
-            if (!isNaN(code) && code > lastCode) lastCode = code;
+
+        table.rows().every(function () {
+
+            let code = parseInt($(this.node()).find('td:first').text());
+
+            if (!isNaN(code) && code > lastCode) {
+                lastCode = code;
+            }
+
         });
-        $('#EmployeeCode').val(lastCode + 1);
+
+        $("#EmployeeCode").val(lastCode + 1);
+
     }
 
     generateEmpCode();
 
-    // Reset form and regenerate Employee Code
-    $('#employeeForm')[0].reset();
-    generateEmpCode();
+
+    // ============================
+    // IMAGE PREVIEW
+    // ============================
+
+    $("#ImagePath").change(function () {
+
+        var file = this.files[0];
+
+        if (file) {
+
+            var reader = new FileReader();
+
+            reader.onload = function (e) {
+
+                $("#imgPreview").attr("src", e.target.result);
+
+                $("#imagePreviewContainer").show();
+
+            };
+
+            reader.readAsDataURL(file);
+
+        }
+
+    });
+
+
+    // ============================
+    // CV PREVIEW
+    // ============================
+
+    $("#CvPath").change(function () {
+
+        var file = this.files[0];
+
+        if (file) {
+
+            $("#cvFileName").text(file.name);
+
+            $("#cvPreviewContainer").show();
+
+        }
+
+    });
+
+
+    // ============================
+    // SPOUSE FIELD SHOW
+    // ============================
+
+    $("#IsMarried").change(function () {
+
+        if ($(this).is(":checked")) {
+
+            $("#spouseField").show();
+
+        }
+        else {
+
+            $("#spouseField").hide();
+
+            $("#SpouseName").val("");
+
+        }
+
+    });
+
+
 });
 
-// Save or Update Employee
-$("#btnSave").click(function (e) {
-    e.preventDefault();
 
-    // Manual FormData তৈরি করুন
-    var formData = new FormData();
+// ===================================
+// WIZARD STEP CONTROL
+// ===================================
 
-    // Basic Information
-    formData.append("EmployeeCode", $("#EmployeeCode").val());
-    formData.append("FullName", $("#FullName").val());
-    formData.append("Email", $("#Email").val());
-    formData.append("Phone", $("#Phone").val());
-    formData.append("Department", $("#Department").val());
-    formData.append("Designation", $("#Designation").val());
-    formData.append("JoinDate", $("#JoinDate").val());
-    formData.append("IsActive", $("#IsActive").val() === "1" || $("#IsActive").val() === "true");
+let currentStep = 1;
+const totalSteps = 5;
 
-    // Personal Information
-    formData.append("Gender", $("#Gender").val());
-    formData.append("IsMarried", $("#IsMarried").is(":checked"));
-    formData.append("SpouseName", $("#SpouseName").val());
-    formData.append("Salary", $("#Salary").val());
+window.changeStep = function (direction) {
 
-    // Family Information
-    formData.append("FatherName", $("#FatherName").val());
-    formData.append("MotherName", $("#MotherName").val());
-
-    // Address
-    formData.append("PresentAddress", $("#PresentAddress").val());
-    formData.append("PermanentAddress", $("#PermanentAddress").val());
-
-    // Files - IMPORTANT: Controller এর parameter name অনুযায়ী
-    var imageFile = $("#ImagePath")[0].files[0];
-    var cvFile = $("#CvPath")[0].files[0];
-
-    if (imageFile) {
-        formData.append("ImageFile", imageFile);
-    }
-
-    if (cvFile) {
-        formData.append("CVFile", cvFile);
-    }
-
-    // ===========================
-    // Debugging: Log formData contents
-    // ===========================
-    console.log("FormData Contents:");
-    for (var pair of formData.entries()) {
-        console.log(pair[0] + ': ', pair[1]);
-    }
-
-    // ===========================
-    // Validate required fields
-    // ===========================
-    var fullName = $("#FullName").val().trim();
-    if (fullName === "") {
-        toastr.warning("Full Name is required", "Validation");
+    if (direction > 0 && !validateStep(currentStep)) {
         return;
     }
 
-    // ===========================
-    // AJAX POST
-    // ===========================
+    $(".step-" + currentStep).hide();
+
+    currentStep += direction;
+
+    $(".step-" + currentStep).show();
+
+    $(".step-item").removeClass("active");
+
+    $('.step-item[data-step="' + currentStep + '"]').addClass("active");
+
+    let progress = (currentStep / totalSteps) * 100;
+
+    $(".progress-bar-custom").css("width", progress + "%");
+
+    $("#prevBtn").prop("disabled", currentStep === 1);
+
+    if (currentStep === totalSteps) {
+
+        $("#nextBtn").hide();
+
+        $("#submitBtn").show();
+
+        updateReview();
+
+    }
+    else {
+
+        $("#nextBtn").show();
+
+        $("#submitBtn").hide();
+
+    }
+
+};
+
+
+// ===================================
+// STEP VALIDATION
+// ===================================
+
+function validateStep(step) {
+
+    if (step === 1) {
+
+        if ($("#FullName").val().trim() === "") {
+
+            toastr.warning("Full Name Required");
+
+            return false;
+
+        }
+
+    }
+
+    return true;
+
+}
+
+
+// ===================================
+// REVIEW SECTION UPDATE
+// ===================================
+
+function updateReview() {
+
+    $("#reviewEmpCode").text($("#EmployeeCode").val());
+
+    $("#reviewFullName").text($("#FullName").val());
+
+    $("#reviewEmail").text($("#Email").val());
+
+}
+
+
+// ===================================
+// REMOVE IMAGE
+// ===================================
+
+window.removeImage = function () {
+
+    $("#ImagePath").val("");
+
+    $("#imagePreviewContainer").hide();
+
+}
+
+
+// ===================================
+// REMOVE CV
+// ===================================
+
+window.removeCV = function () {
+
+    $("#CvPath").val("");
+
+    $("#cvPreviewContainer").hide();
+
+}
+
+
+// ===================================
+// SUBMIT FORM (AJAX)
+// ===================================
+
+window.submitForm = function () {
+
+    var form = document.getElementById("employeeForm");
+
+    // Automatically get all form fields
+    var formData = new FormData(form);
+
+    // File Inputs
+    var img = $("#ImagePath")[0].files[0];
+    var cv = $("#CvPath")[0].files[0];
+
+    if (img) {
+        formData.set("ImageFile", img);
+    }
+
+    if (cv) {
+        formData.set("CVFile", cv);
+    }
+
     $.ajax({
-        url: '/Employee/Create',
-        type: 'POST',
+
+        url: "/Employee/Create",
+
+        type: "POST",
+
         data: formData,
+
         processData: false,
+
         contentType: false,
+
         success: function (res) {
+
             if (res.success) {
-                toastr.success(res.message, "Success");
 
-                // Reset form
-                $("#employeeForm")[0].reset();
-                $("#imgPreview").hide();
-                $("#cvLink").hide();
-                $("#btnSave").text("Save");
+                toastr.success(res.message);
 
-                // Reload page
                 setTimeout(function () {
+
                     location.reload();
-                }, 1000);
+
+                }, 800);
+
             } else {
-                toastr.error(res.message, "Error");
+
+                toastr.error(res.message);
+
             }
+
         },
-        error: function (xhr, status, error) {
-            console.error("AJAX Error:", error);
-            console.error("Status:", status);
-            console.error("Response:", xhr.responseText);
-            toastr.error("Something went wrong: " + error, "Error");
+
+        error: function () {
+
+            toastr.error("Something went wrong");
+
         }
+
     });
-});
 
-// ===========================
-// Image preview
-// ===========================
-$("#ImagePath").change(function (e) {
-    if (this.files && this.files[0]) {
-        var reader = new FileReader();
-        reader.onload = function (e) {
-            $("#imgPreview").attr("src", e.target.result).show();
-        }
-        reader.readAsDataURL(this.files[0]);
-    }
-});
-
-// CV preview
-$("#CvPath").change(function () {
-    var file = this.files[0];
-    if (file) {
-        $("#cvLink")
-            .attr("href", URL.createObjectURL(file))
-            .text(file.name)
-            .show();
-    } else {
-        $("#cvLink").hide();
-    }
-});
-
-// ===========================
-// Optional: Image preview
-// ===========================
-$("#ImagePath").change(function (e) {
-    var reader = new FileReader();
-    reader.onload = function (e) {
-        $("#imgPreview").attr("src", e.target.result).show();
-    }
-    reader.readAsDataURL(this.files[0]);
-});
-
-// Optional: CV preview link
-$("#CvPath").change(function () {
-    var file = this.files[0];
-    if (file) {
-        $("#cvLink").attr("href", URL.createObjectURL(file)).show();
-    } else {
-        $("#cvLink").hide();
-    }
-});
+};
 
 
+// ===================================
+// EDIT EMPLOYEE
+// ===================================
 
-
-// Edit Employee
 function editEmployee(code) {
+
     $.get('/Employee/Get', { code: code }, function (res) {
 
         if (res.success) {
 
             let e = res.data;
 
-            // Basic Info
-            $('#EmployeeCode').val(e.EmployeeCode);
-            $('#FullName').val(e.FullName);
-            $('#Email').val(e.Email);
-            $('#Phone').val(e.Phone);
-            $('#Department').val(e.Department);
-            $('#Designation').val(e.Designation);
-            $('#JoinDate').val(e.JoinDate ? e.JoinDate.split('T')[0] : '');
-            $('#IsActive').prop('checked', e.IsActive);
+            $("#EmployeeCode").val(e.EmployeeCode);
+            $("#FullName").val(e.FullName);
+            $("#Email").val(e.Email);
+            $("#Phone").val(e.Phone);
+            $("#Department").val(e.Department);
+            $("#Designation").val(e.Designation);
 
-            // Personal Info
-            $('#Gender').val(e.Gender);
-            $('#IsMarried').prop('checked', e.IsMarried);
-            $('#SpouseName').val(e.SpouseName);
-            $('#FatherName').val(e.FatherName);
-            $('#MotherName').val(e.MotherName);
-
-            // Address
-            $('#PresentAddress').val(e.PresentAddress);
-            $('#PermanentAddress').val(e.PermanentAddress);
-
-            // Salary
-            $('#Salary').val(e.Salary);
-
-            // Image Preview
-            if (e.ImagePath) {
-                $('#imgPreview').attr('src', e.ImagePath).show();
-            }
-
-            // CV Link
-            if (e.CvPath) {
-                $('#cvLink')
-                    .attr('href', e.CvPath)
-                    .text('View CV')
-                    .show();
-            }
-
-            // Button Text
             $("#btnSave").text("Update");
 
-            // Open Accordion (Edit Mode)
-            var accordion = new bootstrap.Collapse('#collapseOne', {
-                toggle: true
-            });
-
-        } else {
-            toastr.error(res.message || "Employee data not found");
         }
+
     });
+
 }
 
 
-// Delete Employee
+// ===================================
+// DELETE EMPLOYEE
+// ===================================
+
 function deleteEmployee(code) {
-    if (!confirm("Are you sure to delete?")) return;
+
+    if (!confirm("Are you sure?")) return;
 
     $.ajax({
-        url: '/Employee/Delete',
-        type: 'POST',
-        contentType: 'application/json',
+
+        url: "/Employee/Delete",
+
+        type: "POST",
+
+        contentType: "application/json",
+
         data: JSON.stringify(code),
+
         success: function (res) {
+
             if (res.success) {
+
                 toastr.success(res.message);
-            } else {
-                toastr.error(res.message);
+
+                setTimeout(function () {
+
+                    location.reload();
+
+                }, 800);
+
             }
-            setTimeout(() => location.reload(), 1000);
-        },
-        error: function () {
-            toastr.error("Something went wrong");
+            else {
+
+                toastr.error(res.message);
+
+            }
+
         }
+
     });
+
 }
+
+$("#SameAsPresent").change(function () {
+    if ($(this).is(":checked")) {
+        $("#PermanentAddress").val($("#PresentAddress").val());
+    }
+});
