@@ -1,7 +1,9 @@
-﻿using HRManagementSystems.Models;
+﻿using HRManagementSystems.LeaveManagementDBContext;
+using HRManagementSystems.Models;
 using HRManagementSystems.Service.LeaveApply;
-using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
 using System;
 using System.Collections.Generic;
 using System.Threading.Tasks;
@@ -11,32 +13,46 @@ namespace HRManagementSystems.Controllers
     public class LeaveApplyController : Controller
     {
         private readonly ILeaveApply _leaveService;
+        private readonly DatabaseConnection _context; // ✅ DbContext inject
 
-        public LeaveApplyController(ILeaveApply leaveService)
+        public LeaveApplyController(ILeaveApply leaveService, DatabaseConnection context)
         {
             _leaveService = leaveService;
+            _context = context; // ✅ assign
         }
+
+
 
         // GET: Leave Apply Page
         public async Task<IActionResult> Index()
         {
+            // 1️⃣ Get logged-in User info from session
             var userId = HttpContext.Session.GetInt32("UserId");
             var role = HttpContext.Session.GetString("UserRole");
 
             if (userId == null || string.IsNullOrEmpty(role))
                 return RedirectToAction("Index", "Account");
 
-            var employeeId = userId.Value; // Assuming UserId = EmployeeId
-
             try
             {
-                // Get leave types
+                // 2️⃣ Get EmployeeId using UserId
+                var user = await _context.Users.AsNoTracking().FirstOrDefaultAsync(u => u.UserId == userId.Value);
+
+                if (user == null)
+                {
+                    TempData["Error"] = "User not found";
+                    return RedirectToAction("Index", "Account");
+                }
+
+                var employeeId = user.EmployeeId;
+
+                // 3️⃣ Get leave types
                 var leaveTypes = await _leaveService.GetLeaveTypesAsync();
                 ViewBag.LeaveTypes = leaveTypes;
-                ViewBag.EmployeeId = employeeId;
+                ViewBag.EmployeeId = employeeId; // ✅ Razor view এর hidden input এর জন্য
 
-                // Get leaves based on role
-                List<Models.LeaveApply> leaves;
+                // 4️⃣ Get leave applications based on role
+                List<LeaveApply> leaves;
 
                 if (role == "Admin")
                 {
@@ -51,8 +67,10 @@ namespace HRManagementSystems.Controllers
             }
             catch (Exception ex)
             {
+                // Log exception if needed
+                Console.WriteLine($"Error loading leave page: {ex.Message}");
                 TempData["Error"] = "Error loading page. Please try again.";
-                return View(new List<Models.LeaveApply>());
+                return View(new List<LeaveApply>());
             }
         }
 

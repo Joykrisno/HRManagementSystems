@@ -439,20 +439,14 @@ namespace HRManagementSystems.Controllers
 
 
         [HttpGet]
-        public async Task<IActionResult> GenerateReport(
-    string? shiftCode,
-    DateTime? fromDate,
-    DateTime? toDate,
-    string format)
+        public async Task<IActionResult> GenerateReport(string? shiftCode,DateTime? fromDate,DateTime? toDate,string format)
         {
-            if (format != "pdf")
-                return BadRequest();
+            if (format != "pdf")return BadRequest();
 
             // Use your existing model - ShiftReportViewModel
             var reportData = await _shiftService.GetShiftReportAsync(shiftCode, fromDate, toDate);
 
-            if (reportData == null || !reportData.Any())
-                return BadRequest("No data found");
+            if (reportData == null || !reportData.Any())return BadRequest("No data found");
 
             using var document = new PdfDocument();
 
@@ -465,11 +459,9 @@ namespace HRManagementSystems.Controllers
             string companyWeb = "www.hrms.com";
             string companyTaxId = "TAX ID: 456789-123";
             string companyVAT = "VAT: 1234567890";
-
             var page = document.AddPage();
             page.Size = PageSize.A4;
             page.Orientation = PageOrientation.Landscape;
-
             var gfx = XGraphics.FromPdfPage(page);
 
             // ===== FONT DEFINITIONS =====

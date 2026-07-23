@@ -16,24 +16,7 @@ $(document).ready(function () {
     );
 
     // DataTable
-    $(document).ready(function () {
-        var table = $('#leaveTable');
-
-        // Only init if table has at least one row
-        if (table.find('tbody tr').length > 0) {
-            table.DataTable({
-                paging: true,
-                pageLength: 5,
-                searching: true,
-                ordering: true,
-                lengthChange: false,
-                info: true,
-                language: {
-                    paginate: { previous: "<", next: ">" }
-                }
-            });
-        }
-    });
+ 
 
 
     // Toastr config
@@ -234,7 +217,7 @@ function deleteLeave(id) {
 // SUBMIT & UPDATE
 // ==================================================
 $('#leaveForm').on('submit', function (e) {
-
+    debugger;
     e.preventDefault();
     if (!validateForm()) return;
 
