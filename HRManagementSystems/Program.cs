@@ -24,6 +24,7 @@ namespace HRManagementSystems
 
             // ===== Add services to the container =====
             builder.Services.AddControllersWithViews();
+            builder.Services.AddSingleton<HRManagementSystems.Service.BankDirectory>();
 
             // ===== Add DbContext =====
             builder.Services.AddDbContext<DatabaseConnection>(options =>
@@ -53,7 +54,6 @@ namespace HRManagementSystems
             builder.Services.AddScoped<AttendanceService>();
 
 
-            // Add this after builder.Services.AddControllersWithViews();
             builder.Services.Configure<CompanyInfo>(builder.Configuration.GetSection("CompanyInfo"));
             // ===== Hangfire Configuration for Auto Temporary Shift Return =====
             builder.Services.AddHangfire(config =>

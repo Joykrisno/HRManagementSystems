@@ -222,6 +222,7 @@ _pkginfo.txt
 *.appx
 *.appxbundle
 *.appxupload
+/HRManagementSystems/App_Data/employees/
 
 # Visual Studio cache files
 # files ending in .cache can be ignored

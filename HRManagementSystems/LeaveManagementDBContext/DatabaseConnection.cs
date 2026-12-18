@@ -15,6 +15,7 @@ namespace HRManagementSystems.LeaveManagementDBContext
         public DbSet<LeaveApply> LeaveApplications { get; set; }
         public DbSet<LeaveBalance> LeaveBalances { get; set; }
         public DbSet<Employee> Employees { get; set; }
+        public DbSet<EmployeeProfile> EmployeeProfiles { get; set; }
         public DbSet<User> Users { get; set; }
         public DbSet<Attendances> Attendances { get; set; }
         public DbSet<Notification> Notifications { get; set; }
@@ -28,6 +29,8 @@ namespace HRManagementSystems.LeaveManagementDBContext
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
             base.OnModelCreating(modelBuilder);
+            modelBuilder.Entity<EmployeeProfile>().HasOne<Employee>().WithOne()
+                .HasForeignKey<EmployeeProfile>(p => p.EmployeeId);
 
             // Avoid a second cascade path from shifts to EmployeeShifts via Employees.
             modelBuilder.Entity<Employee>()

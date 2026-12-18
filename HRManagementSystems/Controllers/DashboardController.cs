@@ -29,7 +29,8 @@ namespace HRManagementSystems.Controllers
             }
             else // Employee
             {
-                var empModel = _dashboardService.GetEmployeeDashboardData(userId.Value);
+                if (!int.TryParse(HttpContext.Session.GetString("EmployeeId"), out var employeeId)) return Unauthorized();
+                var empModel = _dashboardService.GetEmployeeDashboardData(employeeId);
                 return View("EmployeeDashboard", empModel);
             }
         }

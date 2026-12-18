@@ -1,433 +1,95 @@
-﻿@model List<HRManagementSystems.Models.Employee>
-
-<div class="accordion" id="empAccordion">
-    <div class="accordion-item">
-        <h2 class="accordion-header" id="headingOne">
-            <div class="d-flex justify-content-end">
-                <button class="accordion-button collapsed w-auto btn-wizard-primary"
-                        type="button"
-                        data-bs-toggle="collapse"
-                        data-bs-target="#collapseOne">
-                    <i class="bi bi-plus-circle me-2"></i>Add New Employee
-                </button>
-            </div>
-        </h2>
-
-        <div id="collapseOne" class="accordion-collapse collapse">
-            <div class="accordion-body">
-                <div class="wizard-container">
-                    <!-- Progress Steps -->
-                    <div class="step-indicator">
-                        <div class="step-item active" data-step="1">
-                            <div class="step-circle">1</div>
-                            <div class="step-label">Basic Info</div>
-                        </div>
-                        <div class="step-item" data-step="2">
-                            <div class="step-circle">2</div>
-                            <div class="step-label">Personal Details</div>
-                        </div>
-                        <div class="step-item" data-step="3">
-                            <div class="step-circle">3</div>
-                            <div class="step-label">Family & Address</div>
-                        </div>
-                        <div class="step-item" data-step="4">
-                            <div class="step-circle">4</div>
-                            <div class="step-label">Documents</div>
-                        </div>
-                        <div class="step-item" data-step="5">
-                            <div class="step-circle">5</div>
-                            <div class="step-label">Review</div>
-                        </div>
-                    </div>
-
-                    <!-- Progress Bar -->
-                    <div class="progress mb-4" style="height: 4px;">
-                        <div class="progress-bar-custom" role="progressbar" style="width: 20%;"></div>
-                    </div>
-
-                    <form id="employeeForm" >
-                        <input type="hidden" id="EmployeeId" name="EmployeeId" value="0" />
-
-                        <!-- Step 1: Basic Information -->
-                        <div class="form-section step-1">
-                            <div class="section-title">
-                                <i class="bi bi-person-badge"></i>
-                                Basic Information
-                            </div>
-                            <div class="row">
-                                <div class="col-md-4 mb-3">
-                                    <label class="form-label-modern">Employee Code</label>
-                                    <input type="text" id="EmployeeCode" name="EmployeeCode"
-                                           class="form-control modern-input" readonly
-                                           placeholder="Auto-generated" />
-                                </div>
-                                <div class="col-md-4 mb-3">
-                                    <label class="form-label-modern">Full Name <span class="text-danger">*</span></label>
-                                    <input type="text" id="FullName" name="FullName"
-                                           class="form-control modern-input"
-                                           placeholder="Enter full name" />
-                                </div>
-                                <div class="col-md-4 mb-3">
-                                    <label class="form-label-modern">Email Address</label>
-                                    <input type="email" id="Email" name="Email"
-                                           class="form-control modern-input"
-                                           placeholder="Enter email" />
-                                </div>
-                                <div class="col-md-4 mb-3">
-                                    <label class="form-label-modern">Phone Number</label>
-                                    <input type="tel" id="Phone" name="Phone"
-                                           class="form-control modern-input"
-                                           placeholder="Enter phone number" />
-                                </div>
-                                <div class="col-md-4 mb-3">
-                                    <label class="form-label-modern">Department</label>
-                                    <input type="text" id="Department" name="Department"
-                                           class="form-control modern-input"
-                                           placeholder="Enter department" />
-                                </div>
-                                <div class="col-md-4 mb-3">
-                                    <label class="form-label-modern">Designation</label>
-                                    <input type="text" id="Designation" name="Designation"
-                                           class="form-control modern-input"
-                                           placeholder="Enter designation" />
-                                </div>
-                                <div class="col-md-4 mb-3">
-                                    <label class="form-label-modern">Join Date</label>
-                                    <input type="date" id="JoinDate" name="JoinDate"
-                                           class="form-control modern-input" />
-                                </div>
-                                <div class="col-md-4 mb-3">
-                                    <label class="form-label-modern">Status</label>
-                                    <select id="IsActive" name="Status" class="form-select modern-input">
-                                        <option value="1" selected>Active</option>
-                                        <option value="0">Close</option>
-                                    </select>
-                                </div>
-                                <div class="col-md-4 mb-3">
-                                    <label class="form-label-modern">Salary</label>
-                                    <input type="number" id="Salary" name="Salary" step="0.01"
-                                           class="form-control modern-input"
-                                           placeholder="Enter salary" />
-                                </div>
-                            </div>
-                        </div>
-
-                        <!-- Step 2: Personal Details -->
-                        <div class="form-section step-2" style="display: none;">
-                            <div class="section-title">
-                                <i class="bi bi-person-heart"></i>
-                                Personal Details
-                            </div>
-                            <div class="row">
-                                <div class="col-md-4 mb-3">
-                                    <label class="form-label-modern">Gender</label>
-                                    <select id="Gender" name="Gender" class="form-select modern-input">
-                                        <option value="">Select Gender</option>
-                                        <option value="Male">Male</option>
-                                        <option value="Female">Female</option>
-                                        <option value="Other">Other</option>
-                                    </select>
-                                </div>
-                                <div class="col-md-4 mb-3">
-                                    <label class="form-label-modern">Marital Status</label>
-                                    <div class="form-check form-switch mt-2">
-                                        <input class="form-check-input" type="checkbox"
-                                               id="IsMarried" name="IsMarried">
-                                        <label class="form-check-label" for="IsMarried">
-                                            Married
-                                        </label>
-                                    </div>
-                                </div>
-                                <div class="col-md-4 mb-3" id="spouseField" style="display: none;">
-                                    <label class="form-label-modern">Spouse Name</label>
-                                    <input type="text" id="SpouseName" name="SpouseName"
-                                           class="form-control modern-input"
-                                           placeholder="Enter spouse name" />
-                                </div>
-                                <div class="col-md-4 mb-3">
-                                    <label class="form-label-modern">Date of Birth</label>
-                                    <input type="date" id="DateOfBirth" name="DateOfBirth"
-                                           class="form-control modern-input" />
-                                </div>
-                                <div class="col-md-4 mb-3">
-                                    <label class="form-label-modern">Blood Group</label>
-                                    <select id="BloodGroup" name="BloodGroup" class="form-select modern-input">
-                                        <option value="">Select Blood Group</option>
-                                        <option value="A+">A+</option>
-                                        <option value="A-">A-</option>
-                                        <option value="B+">B+</option>
-                                        <option value="B-">B-</option>
-                                        <option value="O+">O+</option>
-                                        <option value="O-">O-</option>
-                                        <option value="AB+">AB+</option>
-                                        <option value="AB-">AB-</option>
-                                    </select>
-                                </div>
-                                <div class="col-md-4 mb-3">
-                                    <label class="form-label-modern">Nationality</label>
-                                    <input type="text" id="Nationality" name="Nationality"
-                                           class="form-control modern-input" value="Bangladeshi" />
-                                </div>
-                            </div>
-                        </div>
-
-                        <!-- Step 3: Family & Address -->
-                        <div class="form-section step-3" style="display: none;">
-                            <div class="section-title">
-                                <i class="bi bi-house-heart"></i>
-                                Family & Address
-                            </div>
-
-                            <!-- Family Information -->
-                            <div class="row mb-4">
-                                <div class="col-12">
-                                    <h6 class="text-primary mb-3">Family Information</h6>
-                                </div>
-                                <div class="col-md-6 mb-3">
-                                    <label class="form-label-modern">Father's Name</label>
-                                    <input type="text" id="FatherName" name="FatherName"
-                                           class="form-control modern-input"
-                                           placeholder="Enter father's name" />
-                                </div>
-                                <div class="col-md-6 mb-3">
-                                    <label class="form-label-modern">Mother's Name</label>
-                                    <input type="text" id="MotherName" name="MotherName"
-                                           class="form-control modern-input"
-                                           placeholder="Enter mother's name" />
-                                </div>
-                            </div>
-
-                            <!-- Address Information -->
-                            <div class="row">
-                                <div class="col-12">
-                                    <h6 class="text-primary mb-3">Address Information</h6>
-                                </div>
-                                <div class="col-md-6 mb-3">
-                                    <label class="form-label-modern">Present Address</label>
-                                    <textarea id="PresentAddress" name="PresentAddress"
-                                              class="form-control modern-input" rows="3"
-                                              placeholder="Enter present address"></textarea>
-                                </div>
-                                <div class="col-md-6 mb-3">
-                                    <label class="form-label-modern">Permanent Address</label>
-                                    <textarea id="PermanentAddress" name="PermanentAddress"
-                                              class="form-control modern-input" rows="3"
-                                              placeholder="Enter permanent address"></textarea>
-                                </div>
-                                <div class="col-md-12">
-                                    <div class="form-check">
-                                        <input class="form-check-input" type="checkbox"
-                                               id="SameAsPresent">
-                                        <label class="form-check-label" for="SameAsPresent">
-                                            Same as Present Address
-                                        </label>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-
-                        <!-- Step 4: Documents Upload -->
-                        <div class="form-section step-4" style="display: none;">
-                            <div class="section-title">
-                                <i class="bi bi-cloud-upload"></i>
-                                Documents Upload
-                            </div>
-                            <div class="row">
-                                <div class="col-md-6 mb-4">
-                                    <label class="form-label-modern">Profile Image</label>
-                                    <div class="upload-area" onclick="$('#ImagePath').click()">
-                                        <i class="bi bi-camera"></i>
-                                        <p class="mb-1">Click to upload image</p>
-                                        <small class="text-muted">JPG, PNG or GIF (Max 2MB)</small>
-                                    </div>
-                                    <input type="file" id="ImagePath" name="ImagePath"
-                                           class="d-none" accept="image/*" />
-                                    <div id="imagePreviewContainer" class="mt-3 text-center" style="display: none;">
-                                        <img id="imgPreview" src="" alt="Preview"
-                                             class="img-thumbnail" style="max-height: 150px;" />
-                                        <button type="button" class="btn btn-sm btn-danger mt-2"
-                                                onclick="removeImage()">
-                                            <i class="bi bi-trash"></i> Remove
-                                        </button>
-                                    </div>
-                                </div>
-                                <div class="col-md-6 mb-4">
-                                    <label class="form-label-modern">CV/Resume</label>
-                                    <div class="upload-area" onclick="$('#CvPath').click()">
-                                        <i class="bi bi-file-earmark-pdf"></i>
-                                        <p class="mb-1">Click to upload CV</p>
-                                        <small class="text-muted">PDF, DOC, DOCX (Max 5MB)</small>
-                                    </div>
-                                    <input type="file" id="CvPath" name="CvPath"
-                                           class="d-none" accept=".pdf,.doc,.docx" />
-                                    <div id="cvPreviewContainer" class="mt-3" style="display: none;">
-                                        <div class="alert alert-info d-flex justify-content-between align-items-center">
-                                            <span id="cvFileName"></span>
-                                            <button type="button" class="btn btn-sm btn-danger"
-                                                    onclick="removeCV()">
-                                                <i class="bi bi-x"></i>
-                                            </button>
-                                        </div>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-
-                        <!-- Step 5: Review & Submit -->
-                        <div class="form-section step-5" style="display: none;">
-                            <div class="section-title">
-                                <i class="bi bi-check-circle"></i>
-                                Review Information
-                            </div>
-                            <div class="row">
-                                <div class="col-md-6">
-                                    <div class="preview-card">
-                                        <h6 class="text-primary mb-3">Basic Information</h6>
-                                        <table class="table table-sm">
-                                            <tr>
-                                                <th>Employee Code:</th>
-                                                <td id="reviewEmpCode"></td>
-                                            </tr>
-                                            <tr>
-                                                <th>Full Name:</th>
-                                                <td id="reviewFullName"></td>
-                                            </tr>
-                                            <tr>
-                                                <th>Email:</th>
-                                                <td id="reviewEmail"></td>
-                                            </tr>
-                                            <tr>
-                                                <th>Phone:</th>
-                                                <td id="reviewPhone"></td>
-                                            </tr>
-                                            <tr>
-                                                <th>Department:</th>
-                                                <td id="reviewDept"></td>
-                                            </tr>
-                                            <tr>
-                                                <th>Designation:</th>
-                                                <td id="reviewDesig"></td>
-                                            </tr>
-                                        </table>
-                                    </div>
-                                </div>
-                                <div class="col-md-6">
-                                    <div class="preview-card">
-                                        <h6 class="text-primary mb-3">Personal Information</h6>
-                                        <table class="table table-sm">
-                                            <tr>
-                                                <th>Gender:</th>
-                                                <td id="reviewGender"></td>
-                                            </tr>
-                                            <tr>
-                                                <th>Marital Status:</th>
-                                                <td id="reviewMarried"></td>
-                                            </tr>
-                                            <tr>
-                                                <th>Father's Name:</th>
-                                                <td id="reviewFather"></td>
-                                            </tr>
-                                            <tr>
-                                                <th>Mother's Name:</th>
-                                                <td id="reviewMother"></td>
-                                            </tr>
-                                        </table>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-
-                        <!-- Navigation Buttons -->
-                        <div class="nav-buttons">
-                            <button type="button" class="btn btn-wizard btn-wizard-secondary"
-                                    id="prevBtn" onclick="changeStep(-1)" disabled>
-                                <i class="bi bi-arrow-left"></i> Previous
-                            </button>
-                            <div>
-                                <button type="button" class="btn btn-wizard btn-wizard-primary"
-                                        id="nextBtn" onclick="changeStep(1)">
-                                    Next <i class="bi bi-arrow-right"></i>
-                                </button>
-                                <button type="button"  class="btn btn-wizard btn-success"
-                                        id="submitBtn" onclick="submitForm()" style="display: none;">
-                                    <i class="bi bi-check-circle"></i> Submit
-                                </button>
-                                <a href="/Employee" class="btn btn-wizard btn-secondary ms-2">
-                                    Cancel
-                                </a>
-                            </div>
-                        </div>
-                    </form>
-                </div>
-            </div>
-        </div>
+﻿@model List<Employee>
+@{
+    ViewData["Title"] = "Employees";
+    var active = Model.Count(e => e.IsActive);
+}
+@if (TempData["Notice"] is string notice) { <div class="alert alert-info">@notice</div> }
+<section class="surface directory">
+    <div class="toolbar">
+        <h2><i class="fas fa-address-book"></i> Employee directory</h2>
+        <a class="btn btn-primary" asp-action="Edit"><i class="fas fa-plus me-2"></i>Add employee</a>
     </div>
-</div>
-
-<!-- Employee Table (Same as before) -->
-<div class="card mt-3">
-    <div class="card-body">
-        <div class="table-responsive">
-            <table id="employeeTable" class="table table-bordered table-striped">
-                <thead class="table">
-                    <tr>
-                        <th>Emp Code</th>
-                        <th>Name</th>
-                        <th>Department</th>
-                        <th>Designation</th>
-                        <th>Email</th>
-                        <th>Phone</th>
-                        <th>Join Date</th>
-                        <th>Action</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    @if (Model != null && Model.Any())
-                    {
-                        foreach (var item in Model)
-                        {
-                            <tr>
-                                <td>@(item.EmployeeCode ?? "-")</td>
-                                <td>@(item.FullName ?? "-")</td>
-                                <td>@(item.Department ?? "-")</td>
-                                <td>@(item.Designation ?? "-")</td>
-                                <td>@(item.Email ?? "-")</td>
-                                <td>@(item.Phone ?? "-")</td>
-                                <td>@(item.JoinDate?.ToString("yyyy-MM-dd") ?? "-")</td>
-                                <td class="text-center">
-                                    <div class="d-flex flex-column align-items-center">
-                                        <div class="mb-1">
-                                            <a href="javascript:void(0)" onclick="editEmployee('@item.EmployeeCode')"
-                                               class="text-primary me-2" title="Edit">
-                                                <i class="bi bi-pencil-square"></i>
-                                            </a>
-                                            <a href="javascript:void(0)" onclick="deleteEmployee('@item.EmployeeCode')"
-                                               class="text-danger" title="Delete">
-                                                <i class="bi bi-trash-fill"></i>
-                                            </a>
-                                        </div>
-                                        <span class="badge @(item.IsActive ? "bg-success" : "bg-secondary")">
-                                            @(item.IsActive ? "Active" : "Close")
-                                        </span>
-                                    </div>
-                                </td>
-                            </tr>
+    <div class="filters">
+        <div role="group" aria-label="Employee status">
+            <button data-status="" aria-pressed="true">All <b>@Model.Count</b></button>
+            <button data-status="active" aria-pressed="false">Active <b>@active</b></button>
+            <button data-status="inactive" aria-pressed="false">Inactive <b>@(Model.Count-active)</b></button>
+        </div>
+        <label><i class="fas fa-search"></i><input type="search" id="findPerson" aria-label="Search employees" placeholder="Search name, code, phone or team" /></label>
+    </div>
+    <div class="table-responsive">
+        <table class="table align-middle mb-0" id="people">
+            <thead><tr><th>Employee</th><th>Department & role</th><th>Contact</th><th>Joined</th><th>Status</th><th>Actions</th></tr></thead>
+            <tbody>
+            @foreach (var e in Model) {
+                var initials = string.Concat(e.FullName.Split(' ', StringSplitOptions.RemoveEmptyEntries).Take(2).Select(n => n[0])).ToUpperInvariant();
+                <tr data-state="@(e.IsActive ? "active" : "inactive")">
+                    <td><a asp-action="Edit" asp-route-id="@e.EmployeeId" class="person">
+                        <span class="avatar">@initials
+                        @if (!string.IsNullOrEmpty(e.ImagePath)) {
+                            <img loading="lazy" src="@e.ImagePath" alt="" onerror="this.hidden=true" />
                         }
-                    }
-                    else
-                    {
-                        <tr>
-                            <td colspan="8" class="text-center">No Employees Found</td>
-                        </tr>
-                    }
-                </tbody>
-            </table>
-        </div>
+                        </span>
+                        <span><b>@e.FullName</b><small>@e.EmployeeCode</small></span>
+                    </a></td>
+                    <td>@(string.IsNullOrWhiteSpace(e.Department) ? "—" : e.Department)<small>@e.Designation</small></td>
+                    <td>@(string.IsNullOrWhiteSpace(e.Phone) ? "—" : e.Phone)<small>@e.Email</small></td>
+                    <td>@(e.JoinDate?.ToString("dd MMM yyyy") ?? "—")</td>
+                    <td>
+                        <form asp-action="Status" asp-route-id="@e.EmployeeId" method="post">
+                            <select name="active" class="state @(e.IsActive ? "" : "off")" aria-label="Status for @e.FullName" onchange="this.form.requestSubmit()">
+                                <option value="true" selected="@e.IsActive">Active</option>
+                                <option value="false" selected="@(!e.IsActive)">Inactive</option>
+                            </select>
+                        </form>
+                    </td>
+                    <td><form asp-action="Delete" asp-route-id="@e.EmployeeId" method="post" onsubmit="return confirm('Delete this employee and profile?')">
+                        <a class="btn btn-light btn-sm" asp-action="Edit" asp-route-id="@e.EmployeeId"><i class="fas fa-pen me-1"></i> Edit</a>
+                        <button class="btn btn-sm text-danger" aria-label="Delete @e.FullName" title="Delete @e.FullName"><i class="fas fa-trash-alt"></i></button>
+                    </form></td>
+                </tr>
+            }
+            </tbody>
+        </table>
+        <p id="noPeople" class="p-4 text-center" hidden="@(Model.Count > 0)">No matching employees</p>
     </div>
-</div>
-
-<link href="~/css/employee.css" rel="stylesheet" />
-
+    <div class="directory-bottom">
+        <span aria-live="polite" id="count"></span>
+        <button class="btn btn-light btn-sm" id="prevPage" aria-label="Previous page">←</button>
+        <button class="btn btn-light btn-sm" id="nextPage" aria-label="Next page">→</button>
+    </div>
+</section>
 @section Scripts {
-    <script src="~/js/employee.js"></script>
+<script>
+(() => {
+    const rows = [...document.querySelectorAll('#people tbody tr')];
+    const buttons = document.querySelectorAll('.filters button');
+    const search = document.getElementById('findPerson');
+    const prev = document.getElementById('prevPage'), next = document.getElementById('nextPage');
+    const size = 10;
+    let status = '', start = 0;
+    function render() {
+        const query = search.value.trim().toLowerCase();
+        const results = rows.filter(row => (!status || row.dataset.state === status)
+            && [...row.cells].slice(0,4).some(cell => cell.textContent.toLowerCase().includes(query)));
+        const page = new Set(results.slice(start, start + size));
+        rows.forEach(row => row.hidden = !page.has(row));
+        prev.disabled = start === 0;
+        next.disabled = start + size >= results.length;
+        document.getElementById('noPeople').hidden = results.length > 0;
+        document.getElementById('count').textContent = results.length
+            ? (start + 1) + '–' + (start + page.size) + ' of ' + results.length + ' employees' : '0 employees';
+    }
+    buttons.forEach(btn => btn.onclick = () => {
+        status = btn.dataset.status;
+        buttons.forEach(b => b.setAttribute('aria-pressed', b === btn));
+        start = 0;
+        render();
+    });
+    search.oninput = () => { start = 0; render(); };
+    prev.onclick = () => { start -= size; render(); };
+    next.onclick = () => { start += size; render(); };
+    render();
+})();
+</script>
 }

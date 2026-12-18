@@ -34,7 +34,7 @@ $(document).ready(function () {
 
     $('#FromDate, #ToDate').on('change', calculateTotalDays);
 
-    switchToNewMode();
+    if (document.getElementById('leaveForm')) switchToNewMode();
 });
 
 // ==================================================

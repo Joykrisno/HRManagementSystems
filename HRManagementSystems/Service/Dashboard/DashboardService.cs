@@ -35,12 +35,12 @@ namespace HRManagementSystems.Service.Dashboard
                     .Take(5)
                     .ToList(),
 
-                AttendanceSummary = new List<AttendanceSummaryVM>
-                {
-                    new AttendanceSummaryVM { Month = "Jan", Present = 120, Absent = 10 },
-                    new AttendanceSummaryVM { Month = "Feb", Present = 115, Absent = 15 },
-                    new AttendanceSummaryVM { Month = "Mar", Present = 130, Absent = 5 }
-                }
+                Departments = _context.Employees.AsNoTracking()
+                    .Where(e => e.IsActive)
+                    .GroupBy(e => e.Department == "" ? "Unassigned" : e.Department)
+                    .Select(g => new { Name = g.Key, Count = g.Count() })
+                    .OrderByDescending(d => d.Count).ThenBy(d => d.Name)
+                    .ToDictionary(d => d.Name, d => d.Count)
             };
 
             return model;

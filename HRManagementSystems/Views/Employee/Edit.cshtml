@@ -1,0 +1,117 @@
+﻿@model Employee
+@{
+    ViewData["Title"] = Model.EmployeeId == 0 ? "Add employee" : "Edit employee";
+    var p = (EmployeeProfile)ViewBag.Profile;
+}
+<form asp-action="Save" id="editor" method="post" enctype="multipart/form-data" class="surface" novalidate>
+<input type="hidden" asp-for="EmployeeId" />
+<input type="hidden" name="SuggestedCode" value="@Model.EmployeeCode" />
+<nav class="steps" aria-label="Employee form sections">
+<button type="button"><span>1</span>Work</button>
+<button type="button"><span>2</span>Personal</button>
+<button type="button"><span>3</span>Contact</button>
+<button type="button"><span>4</span>Bank</button>
+<button type="button"><span>5</span>Documents</button>
+<button type="button"><span>6</span>Review</button>
+</nav>
+<section class="pane" >
+<div class="profile-line">
+    <div class="portrait">
+        <i class="fas fa-user"></i>
+        <img id="portrait" src="@Model.ImagePath" alt="Employee photo" hidden="@(string.IsNullOrEmpty(Model.ImagePath))" />
+    </div>
+    <div>
+        <h2>Employee profile</h2>
+        <label class="photo-picker"><i class="fas fa-camera"></i> Choose photo
+            <input type="file" name="ImageFile" id="imageFile" accept=".jpg,.jpeg,.png" />
+        </label>
+        <button type="button" class="btn btn-light btn-sm" id="undoPhoto" hidden>Undo</button>
+        <small>JPG or PNG · up to 2 MB</small>
+    </div>
+    <p>Only <b>name and phone</b> are required.<br />You can add other details later.</p>
+</div>
+<div class="fields">
+<label>Employee code<input type="text" name="EmployeeCode" value="@Model.EmployeeCode" maxlength="50" /></label>
+<label>Full name *<input type="text" name="FullName" value="@(Model.FullName)" maxlength="150" required /></label>
+<label>Phone number *<input type="tel" name="Phone" value="@Model.Phone" maxlength="20" required placeholder="01XXXXXXXXX" /></label>
+<label>Employee status<select name="IsActive"><option value="true" selected="@Model.IsActive">Active</option><option value="false" selected="@(!Model.IsActive)">Inactive</option></select></label>
+<label>Email address<input type="email" name="Email" value="@(Model.Email)" maxlength="150"  /></label>
+<label>Department<input type="text" name="Department" value="@(Model.Department)" maxlength="100"  /></label>
+<label>Designation<input type="text" name="Designation" value="@(Model.Designation)" maxlength="100"  /></label>
+<label>Joining date<input type="date" name="JoinDate" value="@(Model.JoinDate?.ToString("yyyy-MM-dd"))"  /></label>
+<label>Employment type<select name="Profile.EmploymentType"><option value="">Select</option><option selected="@(p.EmploymentType == "Permanent")">Permanent</option><option selected="@(p.EmploymentType == "Probation")">Probation</option><option selected="@(p.EmploymentType == "Contract")">Contract</option><option selected="@(p.EmploymentType == "Part-time")">Part-time</option><option selected="@(p.EmploymentType == "Intern")">Intern</option></select></label>
+<label>Work location<input type="text" name="Profile.WorkLocation" value="@(p.WorkLocation)" maxlength="100"  /></label>
+<label>Reports to<input type="text" name="Profile.Supervisor" value="@(p.Supervisor)" maxlength="100"  /></label>
+<label>Confirmation date<input type="date" name="Profile.ConfirmationDate" value="@(p.ConfirmationDate?.ToString("yyyy-MM-dd"))"  /></label>
+<label>Shift<select name="ShiftId"><option value="0">Default shift</option>
+@foreach (var s in (List<Shift>)ViewBag.Shifts) {
+<option value="@s.ShiftId" selected="@(s.ShiftId == Model.ShiftId)">@s.ShiftName · @s.StartTime.ToString(@"hh\:mm") – @s.EndTime.ToString(@"hh\:mm")</option>
+}</select></label>
+<label>Monthly salary (BDT)<input type="number" name="Salary" value="@(Model.Salary)" min="0" step="0.01" /></label>
+</div>
+</section>
+<section class="pane" hidden>
+<h2><i class="fas fa-user"></i>Personal details</h2>
+
+<div class="fields">
+<label>Date of birth<input type="date" name="Profile.BirthDate" value="@(p.BirthDate?.ToString("yyyy-MM-dd"))"  /></label>
+<label>Gender<select name="Gender"><option value="">Select</option><option selected="@(Model.Gender == "Female")">Female</option><option selected="@(Model.Gender == "Male")">Male</option><option selected="@(Model.Gender == "Other")">Other</option></select></label>
+<label>Blood group<select name="Profile.BloodGroup"><option value="">Select</option><option selected="@(p.BloodGroup == "A+")">A+</option><option selected="@(p.BloodGroup == "A-")">A-</option><option selected="@(p.BloodGroup == "B+")">B+</option><option selected="@(p.BloodGroup == "B-")">B-</option><option selected="@(p.BloodGroup == "AB+")">AB+</option><option selected="@(p.BloodGroup == "AB-")">AB-</option><option selected="@(p.BloodGroup == "O+")">O+</option><option selected="@(p.BloodGroup == "O-")">O-</option></select></label>
+<label>Nationality<input type="text" name="Profile.Nationality" value="@(p.Nationality)" maxlength="60"  /></label>
+<label>National ID<input type="text" name="Profile.NationalId" value="@(p.NationalId)" maxlength="30"  /></label>
+<label>Highest qualification<input type="text" name="Profile.Education" value="@(p.Education)" maxlength="100"  /></label>
+<label>Marital status<select name="IsMarried"><option value="false">Not married</option><option value="true" selected="@Model.IsMarried">Married</option></select></label>
+<label>Father’s name<input type="text" name="FatherName" value="@(Model.FatherName)" maxlength="150"  /></label>
+<label>Mother’s name<input type="text" name="MotherName" value="@(Model.MotherName)" maxlength="150"  /></label>
+<label>Spouse’s name<input type="text" name="SpouseName" value="@(Model.SpouseName)" maxlength="150"  /></label>
+</div>
+</section>
+<section class="pane" hidden>
+<h2><i class="fas fa-map-marker-alt"></i>Addresses & emergency contact</h2>
+
+<div class="fields">
+<label>Current address<textarea rows="3" name="PresentAddress" maxlength="300">@Model.PresentAddress</textarea></label>
+<label>Permanent address<textarea rows="3" name="PermanentAddress" maxlength="300">@Model.PermanentAddress</textarea></label>
+<label>Emergency contact<input type="text" name="Profile.EmergencyContact" value="@(p.EmergencyContact)" maxlength="120"  /></label>
+<label>Relationship<input type="text" name="Profile.Relationship" value="@(p.Relationship)" maxlength="50"  /></label>
+<label>Emergency phone<input type="tel" name="Profile.EmergencyPhone" value="@(p.EmergencyPhone)" maxlength="30"  /></label>
+</div>
+</section>
+<section class="pane" hidden>
+<h2><i class="fas fa-university"></i>Salary account</h2>
+<p>Optional · Bangladesh bank directory, September 2026. Confirm the branch with your bank before payroll.</p>
+<div class="fields">
+<label>Bank name<select name="Profile.BankName" id="bank" data-current="@p.BankName" data-src="@Url.Content("~/data/banks.json")"><option value="">Select bank</option></select></label>
+<label>Filter by district<select id="district" disabled><option value="">All districts</option></select></label>
+<label>Branch<select id="branch" data-current="@p.RoutingNumber" disabled><option value="">Select bank first</option></select></label>
+<label>Routing number<input name="Profile.RoutingNumber" id="routing" value="@p.RoutingNumber" placeholder="Filled from branch" readonly /></label>
+<label>Account holder<input type="text" name="Profile.AccountTitle" value="@(p.AccountTitle)" maxlength="150"  /></label>
+<label>Account number<input type="text" name="Profile.AccountNumber" value="@(p.AccountNumber)" maxlength="40"  /></label>
+<label>Account type<select name="Profile.AccountType"><option value="">Select</option><option selected="@(p.AccountType == "Savings")">Savings</option><option selected="@(p.AccountType == "Current")">Current</option><option selected="@(p.AccountType == "Payroll")">Payroll</option><option selected="@(p.AccountType == "Other")">Other</option></select></label>
+</div>
+</section>
+<section class="pane" hidden>
+<h2><i class="fas fa-paperclip"></i>Employee documents</h2>
+
+<div class="fields">
+<div><small>Profile photo</small><img class="document-photo" id="documentPhoto" alt="Employee photo" hidden />
+<button type="button" class="btn btn-light" id="pickDocumentPhoto">Choose photo</button></div>
+<label>Curriculum vitae · PDF, up to 5 MB<input type="file" name="CVFile" accept=".pdf" /></label>
+@if (!string.IsNullOrEmpty(Model.ImagePath)) { <a href="@Model.ImagePath" target="_blank">View current photo</a> }
+@if (!string.IsNullOrEmpty(Model.CVPath)) { <a href="@Model.CVPath" target="_blank">View current CV</a> }
+</div>
+</section>
+<section class="pane" hidden>
+<h2><i class="fas fa-check"></i>Review employee</h2>
+
+<div class="fields">
+<div id="summary"></div>
+</div>
+</section>
+<div id="editorError" role="alert" hidden></div>
+<footer class="actions"><button type="button" class="btn btn-light" id="back">← Previous</button>
+<a asp-action="Index" class="btn btn-light ms-auto">Cancel</a>
+<button type="button" class="btn btn-light" id="next">Next →</button>
+<button type="submit" class="btn btn-primary"><i class="fas fa-check me-1"></i> Save employee</button></footer>
+</form>
+@section Scripts { <script src="~/js/employee-editor.js" asp-append-version="true"></script> }

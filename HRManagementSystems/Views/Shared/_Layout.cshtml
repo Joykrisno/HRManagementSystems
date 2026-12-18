@@ -23,7 +23,11 @@
     <link href="~/lib/sweetalert2/sweetalert2.min.css" rel="stylesheet" />
 
     <!-- Custom CSS -->
-    <link href="~/css/layout.css" rel="stylesheet" />
+    <link href="~/css/layout.css" asp-append-version="true" rel="stylesheet" />
+    @if (ViewContext.RouteData.Values["controller"]?.ToString() is "Dashboard" or "Employee" or "UserManagement" or "Shift" or "LeaveApply" or "LeaveBalance")
+    {
+        <link href="~/css/workspace.css" asp-append-version="true" rel="stylesheet" />
+    }
 </head>
 <body>
     <div class="app-container">
@@ -326,15 +330,11 @@
                 <main>
                     @RenderBody()
                 </main>
-
-                <!-- Footer -->
-                <footer class="app-footer">
-                    <div class="container">
-                        <p>&copy; @DateTime.Now.Year - LeavePro Management System. All rights reserved.</p>
-                        <p class="text-muted small">Version 2.0.0</p>
-                    </div>
-                </footer>
             </div>
+            <footer class="app-footer">
+                <span>&copy; @DateTime.Now.Year LeavePro Management System</span>
+                <span>v2.0.0</span>
+            </footer>
         </div>
     </div>
 
@@ -351,7 +351,7 @@
         const sidebar = document.getElementById('sidebar');
         const sidebarToggle = document.getElementById('sidebarToggle');
         const sidebarOverlay = document.getElementById('sidebarOverlay');
-        const isMobile = window.innerWidth < 992;
+        let isMobile = window.innerWidth < 992;
 
         function toggleSidebar() {
             if (isMobile) {
@@ -416,7 +416,9 @@
         function handleResize() {
             const newIsMobile = window.innerWidth < 992;
             if (newIsMobile !== isMobile) {
-                window.location.reload();
+                isMobile = newIsMobile;
+                sidebar.classList.remove('collapsed', 'show');
+                sidebarOverlay.style.display = 'none';
             }
         }
 

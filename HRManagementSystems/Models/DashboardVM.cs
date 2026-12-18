@@ -10,7 +10,7 @@ namespace HRManagementSystems.Models
         public int PendingLeaves { get; set; }
         public int ApprovedLeaves { get; set; }
         public List<LeaveApply> RecentLeaveRequests { get; set; }
-        public List<AttendanceSummaryVM> AttendanceSummary { get; set; }
+        public Dictionary<string, int> Departments { get; set; } = new();
     }
 
     // Employee Dashboard ViewModel
