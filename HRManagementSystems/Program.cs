@@ -44,7 +44,9 @@ namespace HRManagementSystems
             builder.Services.AddScoped<IAccountService, AccountService>();
             builder.Services.AddScoped<IDashboardService, DashboardService>();
             builder.Services.AddScoped<IAttendanceService, AttendanceService>();
+#if ZKTECO
             builder.Services.AddScoped<IDeviceService, ZktecoSyncService>();
+#endif
             builder.Services.AddScoped<IShiftService, ShiftService>(); // ShiftService DI
             builder.Services.AddScoped<IUserService, UserService>();
             builder.Services.AddScoped<IReport, ReportService>();
@@ -85,6 +87,12 @@ namespace HRManagementSystems
             app.UseStaticFiles();
 
             app.UseRouting();
+
+#if !ZKTECO
+            app.Map("/Device/Sync", (HttpContext context) =>
+                Results.Text("ZKTeco device sync requires the SDK-enabled build.",
+                    statusCode: StatusCodes.Status503ServiceUnavailable));
+#endif
 
             // ===== Add Session Middleware =====
             app.UseSession(); // MUST before UseAuthorization

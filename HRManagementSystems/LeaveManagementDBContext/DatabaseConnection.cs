@@ -29,6 +29,13 @@ namespace HRManagementSystems.LeaveManagementDBContext
         {
             base.OnModelCreating(modelBuilder);
 
+            // Avoid a second cascade path from shifts to EmployeeShifts via Employees.
+            modelBuilder.Entity<Employee>()
+                .HasOne(e => e.Shift)
+                .WithMany()
+                .HasForeignKey(e => e.ShiftId)
+                .OnDelete(DeleteBehavior.Restrict);
+
             // LeaveApply configuration
             modelBuilder.Entity<LeaveApply>(entity =>
             {
