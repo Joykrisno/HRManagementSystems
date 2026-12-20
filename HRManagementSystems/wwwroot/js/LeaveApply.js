@@ -28,13 +28,15 @@ $(document).ready(function () {
     };
 
     // Date init
-    const today = new Date().toISOString().split('T')[0];
+    if (document.getElementById('leaveForm')) switchToNewMode();
+    const now = new Date();
+    const today = new Date(now - now.getTimezoneOffset()*60000).toISOString().split('T')[0];
     $('#FromDate').attr('min', today).val(today);
     $('#ToDate').val(today);
 
     $('#FromDate, #ToDate').on('change', calculateTotalDays);
 
-    if (document.getElementById('leaveForm')) switchToNewMode();
+    calculateTotalDays();
 });
 
 // ==================================================
@@ -180,7 +182,7 @@ function editLeave(id) {
 
             // Auto open accordion
             let accordion = document.getElementById('collapseOne');
-            new bootstrap.Collapse(accordion, { toggle: true });
+            bootstrap.Collapse.getOrCreateInstance(accordion, { toggle: false }).show();
         });
 }
 
@@ -217,11 +219,11 @@ function deleteLeave(id) {
 // SUBMIT & UPDATE
 // ==================================================
 $('#leaveForm').on('submit', function (e) {
-    debugger;
     e.preventDefault();
     if (!validateForm()) return;
 
     $.post('/LeaveApply/ApplyLeave', {
+        __RequestVerificationToken: $('#leaveForm input[name=__RequestVerificationToken]').val(),
         employeeId: $('#EmployeeId').val(),
         leaveTypeId: $('#LeaveTypeId').val(),
         fromDate: $('#FromDate').val(),

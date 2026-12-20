@@ -181,3 +181,18 @@ progress::-webkit-progress-value {background:linear-gradient(90deg,#08796e,#36b9
     #people tbody td:last-child {padding-right:0;white-space:nowrap}
     #people .avatar {width:36px;height:36px}
 }
+#workforce .table {white-space:nowrap}
+#workforce form.toolbar {align-items:end}
+#workforce form label {flex:1;min-width:155px;font-weight:600}
+#workforce .metrics strong {font-size:28px}
+#workforce .table-responsive {max-height:65vh}
+#workforce thead {position:sticky;top:0;z-index:1}
+@media print {
+    body:has(#workforce) :is(.sidebar,.main-header,.breadcrumb-nav,.app-footer,#workforce form,#workforce button,#workforce .headline a) {display:none!important}
+    body:has(#workforce) .main-content {margin:0!important}
+    #workforce,#workforce .surface,#workforce .table-responsive {display:block;max-height:none;overflow:visible}
+    #workforce .headline * {color:black}
+    #workforce .table * {padding:3px;white-space:normal;font-size:10px}
+    #workforce thead {position:static}
+    #workforce tr {break-inside:avoid}
+}

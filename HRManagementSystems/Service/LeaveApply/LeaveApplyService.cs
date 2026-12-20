@@ -176,9 +176,29 @@ namespace HRManagementSystems.Service.LeaveApply
         {
             try
             {
+                await using var tx = await _context.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable);
                 var leave = await _context.LeaveApplications.FindAsync(leaveId);
 
-                if (leave == null) return false;
+                if (leave == null || leave.Status != "Pending") return false;
+                var balance = await _context.LeaveBalances.SingleOrDefaultAsync(b =>
+                    b.EmployeeId == leave.EmployeeId && b.LeaveTypeId == leave.LeaveTypeId &&
+                    b.LeaveYear == leave.FromDate.Year);
+                if (balance == null)
+                {
+                    var type = await _context.LeaveTypes.FindAsync(leave.LeaveTypeId);
+                    if (type == null) return false;
+                    balance = new LeaveBalance {
+                        EmployeeId = leave.EmployeeId, LeaveTypeId = leave.LeaveTypeId,
+                        LeaveYear = leave.FromDate.Year, TotalDays = type.TotalDays,
+                        UsedDays = await _context.LeaveApplications.Where(l => l.EmployeeId == leave.EmployeeId &&
+                            l.LeaveTypeId == leave.LeaveTypeId && l.FromDate.Year == leave.FromDate.Year &&
+                            l.Status == "Approved").SumAsync(l => l.TotalDays)
+                    };
+                    _context.LeaveBalances.Add(balance);
+                }
+                if (balance.UsedDays + leave.TotalDays > balance.TotalDays) return false;
+                balance.UsedDays += leave.TotalDays;
+                balance.RemainingDays = balance.TotalDays - balance.UsedDays;
 
                 // Update status
                 leave.Status = "Approved";
@@ -186,6 +206,7 @@ namespace HRManagementSystems.Service.LeaveApply
                 leave.ApprovedDate = DateTime.Now;
 
                 await _context.SaveChangesAsync();
+                await tx.CommitAsync();
                 return true;
             }
             catch (Exception)
@@ -200,7 +221,7 @@ namespace HRManagementSystems.Service.LeaveApply
             {
                 var leave = await _context.LeaveApplications.FindAsync(leaveId);
 
-                if (leave == null) return false;
+                if (leave == null || leave.Status != "Pending") return false;
 
                 // Update status
                 leave.Status = "Rejected";

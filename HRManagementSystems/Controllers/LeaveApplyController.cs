@@ -57,6 +57,11 @@ namespace HRManagementSystems.Controllers
                 if (role == "Admin")
                 {
                     leaves = await _leaveService.GetAllLeavesAsync();
+                    ViewBag.Staff = await _context.Employees.AsNoTracking().Where(e => e.IsActive)
+                        .OrderBy(e => e.EmployeeCode).Select(e => new Employee
+                        {
+                            EmployeeId = e.EmployeeId, EmployeeCode = e.EmployeeCode, FullName = e.FullName
+                        }).ToListAsync();
                 }
                 else
                 {
@@ -140,12 +145,21 @@ namespace HRManagementSystems.Controllers
 
         // POST: Apply Leave
         [HttpPost]
+        [ValidateAntiForgeryToken]
         public async Task<IActionResult> ApplyLeave(int employeeId, int leaveTypeId, DateTime fromDate, DateTime toDate, string reason)
         {
             try
             {
-                // Step 1: Basic validation
-                if (fromDate > toDate)
+                if (HttpContext.Session.GetInt32("UserId") == null) return Unauthorized();
+                if (HttpContext.Session.GetString("UserRole") != "Admin" &&
+                    HttpContext.Session.GetString("EmployeeId") != employeeId.ToString()) return Unauthorized();
+                if (!await _context.Employees.AnyAsync(e => e.EmployeeId == employeeId && e.IsActive))
+                    return Json(new { success = false, message = "Select an active employee." });
+                if (string.IsNullOrWhiteSpace(reason) || reason.Trim().Length < 10)
+                    return Json(new { success = false, message = "Enter at least 10 characters for the reason." });
+                fromDate = fromDate.Date;
+                toDate = toDate.Date;
+                if (fromDate == default || fromDate > toDate || fromDate.Year != toDate.Year)
                 {
                     return Json(new { success = false, message = "Invalid date range" });
                 }
@@ -160,18 +174,25 @@ namespace HRManagementSystems.Controllers
                     return Json(new { success = false, message = "Leave type not found" });
 
                 // Step 3: Check employee existing leaves for this type
-                var employeeLeaves = await _leaveService.GetEmployeeLeavesAsync(employeeId);
+                await using var transaction = await _context.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable);
+                var employeeLeaves = await _context.LeaveApplications.AsNoTracking()
+                    .Where(l => l.EmployeeId == employeeId && l.Status != "Rejected" && l.FromDate.Year == fromDate.Year).ToListAsync();
+                if (employeeLeaves.Any(l => l.FromDate <= toDate && l.ToDate >= fromDate))
+                    return Json(new { success = false, message = "Leave already requested for these dates." });
+                var allowance = await _context.LeaveBalances.Where(b => b.EmployeeId == employeeId &&
+                    b.LeaveTypeId == leaveTypeId && b.LeaveYear == fromDate.Year)
+                    .Select(b => (int?)b.TotalDays).SingleOrDefaultAsync() ?? leaveType.TotalDays;
 
                 int usedDays = employeeLeaves
                     .Where(l => l.LeaveTypeId == leaveTypeId && l.Status != "Rejected")
                     .Sum(l => l.TotalDays);
 
-                if (requestedDays + usedDays > leaveType.TotalDays)
+                if (requestedDays + usedDays > allowance)
                 {
                     return Json(new
                     {
                         success = false,
-                        message = $"Cannot apply more than {leaveType.TotalDays} days for {leaveType.LeaveName} leave."
+                        message = $"Cannot apply more than {allowance} days for {leaveType.LeaveName} leave."
                     });
                 }
 
@@ -190,6 +211,7 @@ namespace HRManagementSystems.Controllers
 
                 // Step 5: Save using service
                 var result = await _leaveService.ApplyLeaveAsync(leaveApplication);
+                if (result) await transaction.CommitAsync();
 
                 return Json(new
                 {
@@ -285,6 +307,7 @@ namespace HRManagementSystems.Controllers
         [HttpPost]
         public async Task<IActionResult> ApproveLeave(int id)
         {
+            if (HttpContext.Session.GetString("UserRole") != "Admin") return Unauthorized();
             try
             {
                 var userId = HttpContext.Session.GetInt32("UserId");
@@ -309,6 +332,7 @@ namespace HRManagementSystems.Controllers
         [HttpPost]
         public async Task<IActionResult> RejectLeave(int id)
         {
+            if (HttpContext.Session.GetString("UserRole") != "Admin") return Unauthorized();
             try
             {
                 var userId = HttpContext.Session.GetInt32("UserId");

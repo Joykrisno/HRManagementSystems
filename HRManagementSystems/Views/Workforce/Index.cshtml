@@ -1,0 +1,111 @@
+﻿@model HRManagementSystems.Controllers.WorkforceController.Summary
+@{
+    ViewData["Title"] = "Shift & attendance report";
+    var days = Model.Rows;
+    var shifts = Model.Shifts.ToDictionary(s => s.ShiftId);
+    var from = Model.From.ToString("yyyy-MM-dd");
+    var to = Model.To.ToString("yyyy-MM-dd");
+    var roster = days.GroupBy(x => x.ShiftId).OrderBy(g => shifts[g.Key].StartTime);
+    string Duration(int minutes) => $"{minutes / 60}h {minutes % 60:00}m";
+}
+<div class="overview" id="workforce">
+    <header class="headline">
+        <div><small>@(Model.Demo ? "DEMO · Simulated records only" : "Attendance · Excludes SIM-202612")</small>
+        <h2>@Model.From.ToString("dd MMM yyyy") – @Model.To.ToString("dd MMM yyyy")</h2></div>
+        <a class="btn" href="/LeaveApply">Enter leave →</a>
+    </header>
+    <form class="surface toolbar" method="get">
+        <label>Records<select class="form-select" name="demo" onchange="location.href='?demo='+this.value">
+            <option value="true" selected="@Model.Demo">Demo only</option>
+            <option value="false" selected="@(!Model.Demo)">Other records</option>
+        </select></label>
+        <label>From<input class="form-control" type="date" name="from" value="@from" required /></label>
+        <label>To<input class="form-control" type="date" name="to" value="@to" required /></label>
+        <label>Shift<select name="shiftId" class="form-select">
+            <option value="">All shifts</option>
+            @foreach (var s in Model.Shifts.Where(s => s.ShiftCode.StartsWith("SIM-") == Model.Demo)) {
+                <option value="@s.ShiftId" selected="@(s.ShiftId == Model.ShiftId)">@s.ShiftName</option>
+            }
+        </select></label>
+        <button class="btn btn-primary">Show report</button>
+        <a href="?demo=@Model.Demo">Reset</a>
+    </form>
+    <div class="metrics">
+        <a href="#staff"><i class="fas fa-users"></i>Employees<strong>@days.Select(r => r.Id).Distinct().Count()</strong></a>
+        <a href="#daily"><i class="fas fa-user-check"></i>Present days<strong>@days.Count(x => x.Log.InTime.HasValue)</strong></a>
+        <a href="#daily"><i class="fas fa-clock"></i>Late arrivals<strong>@days.Count(x => x.Log.LateMinutes > 0)</strong></a>
+        <a href="#daily"><i class="fas fa-business-time"></i>Overtime<strong>@Duration(days.Sum(x => x.Log.OvertimeMinutes))</strong></a>
+    </div>
+    @if (days.Count == 0) {
+        <section class="surface p-4">No daily records in this range. Missing records are not counted as absences.</section>
+    } else {
+        <section class="surface">
+            <div class="toolbar"><h2>Shift totals</h2><small>Counts are employee-days except headcount and time.</small></div>
+            <div class="table-responsive"><table class="table align-middle mb-0">
+                <thead><tr><th>Shift</th><th>Staff</th><th>Present</th><th>Absent</th><th>Leave</th><th>Off</th><th>Late</th><th>Early out</th><th>Overtime</th></tr></thead>
+                <tbody>
+                @foreach (var g in roster) {
+                    var s = shifts[g.Key];
+                    <tr><td><a href="?demo=@Model.Demo&from=@from&to=@to&shiftId=@g.Key">@s.ShiftName</a><small>@s.StartTime.ToString(@"hh\:mm") – @s.EndTime.ToString(@"hh\:mm")</small></td>
+                    <td>@g.Select(x => x.Id).Distinct().Count()</td><td>@g.Count(x => x.Log.InTime.HasValue)</td>
+                    <td>@g.Count(x => x.Log.Status == "Absent")</td><td>@g.Count(x => x.Log.Status == "Leave")</td>
+                    <td>@g.Count(x => x.Log.IsWeeklyOff || x.Log.IsHoliday)</td><td>@Duration(g.Sum(x => x.Log.LateMinutes))</td>
+                    <td>@Duration(g.Sum(x => x.Log.EarlyMinutes))</td><td>@Duration(g.Sum(x => x.Log.OvertimeMinutes))</td></tr>
+                }
+                </tbody>
+            </table></div>
+        </section>
+        <section id="staff" class="surface">
+            <div class="toolbar"><h2>Employee breakdown</h2><small>Select a name to see daily punches</small></div>
+            <div class="table-responsive"><table class="table align-middle mb-0">
+                <thead><tr><th>Employee</th><th>Department</th><th>Shift</th><th>Present</th><th>Absent</th><th>Leave</th><th>Late days</th><th>Hours</th></tr></thead>
+                <tbody>
+                @foreach (var group in roster) {
+                    @foreach (var g in group.GroupBy(x => x.Id)) {
+                        var person = g.First();
+                        <tr><td><a href="?demo=@Model.Demo&from=@from&to=@to&shiftId=@group.Key&employeeId=@g.Key#daily">@person.Name</a><small>@person.Code</small></td>
+                        <td>@person.Department</td><td>@shifts[group.Key].ShiftName</td><td>@g.Count(x => x.Log.InTime.HasValue)</td>
+                        <td>@g.Count(x => x.Log.Status == "Absent")</td><td>@g.Count(x => x.Log.Status == "Leave")</td>
+                        <td>@g.Count(x => x.Log.LateMinutes > 0)</td><td>@g.Sum(x => x.Log.WorkingHours)</td></tr>
+                    }
+                }
+                </tbody>
+            </table></div>
+        </section>
+        <section class="surface" id="daily">
+            <div class="toolbar"><h2>Daily attendance · @days.Count records</h2>
+                <div><button class="btn btn-light" onclick="window.print()">Print / PDF</button>
+                <button class="btn btn-primary" id="downloadDays">Download CSV</button></div>
+            </div>
+            <div class="table-responsive"><table class="table mb-0 align-middle" id="dailyRows">
+                <thead><tr><th>Date</th><th>Code</th><th>Employee</th><th>Shift</th><th>In</th><th>Out</th><th>Hours</th><th>Late min</th><th>Early min</th><th>OT min</th><th>Status</th></tr></thead>
+                <tbody>
+                @foreach (var r in days) {
+                    var d = r.Log;
+                    <tr><td>@d.AttendanceDate.ToString("yyyy-MM-dd")</td><td>@r.Code</td><td>@r.Name</td><td>@shifts[r.ShiftId].ShiftName</td>
+                    <td>@(d.InTime?.ToString("HH:mm") ?? "—")</td><td>@(d.OutTime?.ToString("HH:mm") ?? "—")</td>
+                    <td>@d.WorkingHours</td><td>@d.LateMinutes</td><td>@d.EarlyMinutes</td><td>@d.OvertimeMinutes</td>
+                    <td><span class="state @(d.InTime == null ? "off" : "")">@d.Status</span></td></tr>
+                }
+                </tbody>
+            </table></div>
+        </section>
+    }
+</div>
+@section Scripts {
+<script>
+document.querySelector('#downloadDays')?.addEventListener('click', () => {
+    function quote(cell) {
+        let value = cell.textContent.trim();
+        if (/^[=+@@-]/.test(value)) value = "'" + value;
+        return '"' + value.replaceAll('"','""') + '"';
+    }
+    const csv = Array.from(document.querySelector('#dailyRows').rows, row => Array.from(row.cells, quote).join(',')).join('\r\n');
+    const link = document.createElement('a');
+    link.href = URL.createObjectURL(new Blob(['\ufeff', csv], {type:'text/csv;charset=utf-8'}));
+    link.download = 'attendance-@(from)-@(to).csv';
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+});
+</script>
+}

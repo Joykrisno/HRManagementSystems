@@ -24,7 +24,7 @@
 
     <!-- Custom CSS -->
     <link href="~/css/layout.css" asp-append-version="true" rel="stylesheet" />
-    @if (ViewContext.RouteData.Values["controller"]?.ToString() is "Dashboard" or "Employee" or "UserManagement" or "Shift" or "LeaveApply" or "LeaveBalance")
+    @if (ViewContext.RouteData.Values["controller"]?.ToString() is "Dashboard" or "Employee" or "UserManagement" or "Shift" or "LeaveApply" or "LeaveBalance" or "Workforce")
     {
         <link href="~/css/workspace.css" asp-append-version="true" rel="stylesheet" />
     }
@@ -208,6 +208,12 @@
                                 </a>
                                 <div class="collapse submenu" id="reportCollapse">
                                     <ul class="nav-menu">
+                                        <li class="submenu-item">
+                                            <a href="/Workforce" class="nav-link">
+                                                <i class="fas fa-chart-bar"></i>
+                                                <span class="nav-text">Shift attendance</span>
+                                            </a>
+                                        </li>
                                         <li class="submenu-item">
                                             <a asp-controller="Report" asp-action="Index" class="nav-link">
                                                 <i class="fas fa-calendar-day"></i>
